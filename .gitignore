@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.cache/
+
+# Công cụ tìm kiếm code
+.codetree/
+
+# Model weights / cache (không commit)
+models/
+*.bin
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+
+# Dữ liệu thật của cuộc họp — tuyệt đối không commit
+data/
+inbox/
+output/
+transcripts/
+transcripts_edited/
+transcripts_sample/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.aac
+*.ogg
+*.wma
+*.mp4
+*.raw.json
+*.raw.txt
+*.edited.txt
+*.transcript.json
+*.transcript.txt
+
+# Tài liệu nội bộ (nếu tách riêng)
+docs/internal/
+
+# Sản phẩm bàn giao
+*.docx
+*.doc
+
+# Tạm
+*.log
+tmp/
