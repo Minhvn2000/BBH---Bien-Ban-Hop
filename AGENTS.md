@@ -12,7 +12,7 @@ Trạng thái: **DEV — đã có audio thật và yêu cầu nghiệp vụ**. �
 | 1 | Research & Reuse | ✅ Hoàn thành |
 | 2 | Legal & Architecture Specification | ✅ Hoàn thành baseline (Điều 157 Verified; Điều 158 khoản 2/4/5 còn Claimed) |
 | 3 | Business Requirement Confirmation | ⏳ Chờ xác nhận loại hình tổ chức, mẫu biên bản, Điều lệ, quyền xử lý dữ liệu |
-| 4 | Local Audio Processing | ⏳ Chưa chạy full 2 giờ (chờ quyền xử lý audio) |
+| 4 | Local Audio Processing | 🔄 Đang chạy thử 5 phút trên audio thật (14/12/2026); full 2 giờ chưa chạy |
 | 5 | AI Extraction & DOCX | ⏳ Chưa đánh giá trên dữ liệu thật |
 
 ## Phân biệt pháp lý (bắt buộc đọc trước khi chốt mẫu)
@@ -86,8 +86,8 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 
 ## Thể thức văn bản
 - Xác định đúng loại văn bản trước khi dựng DOCX. Phân biệt: (1) biên bản cuộc họp chung, (2) biên bản họp HĐQT (Luật DN Điều 157 + Điều 158), (3) văn bản hành chính theo NĐ30.
-- Nếu dùng NĐ30 làm chuẩn trình bày: Times New Roman, Unicode, A4, lề 20–25/20–25/30–35/15–20mm. Chỉ gọi là "tham chiếu NĐ30" trừ khi tổ chức thuộc đối tượng bắt buộc.
-- Mẫu đơn vị đã phê duyệt > mẫu tự suy ra. Chưa có mẫu thì chỉ xuất bản nháp có dấu `[CẦN XÁC MINH]`.
+- Nếu dùng NĐ30 làm chuẩn trình bày: Times New Roman, Unicode, A4, lề 20–25/20–25/30–35/15–20mm. Nếu đơn vị **tự quyết định áp dụng** NĐ30 (kể cả khi không bắt buộc), ghi "áp dụng thể thức NĐ30 theo quyết định của đơn vị"; **không** ghi "bắt buộc theo NĐ30"/"tuân thủ NĐ30" khi chưa xác nhận loại hình tổ chức.
+- Mẫu đơn vị đã phê duyệt > mẫu nội bộ. Chưa có mẫu đơn vị: được dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158, nhưng đầu ra **chỉ là `draft`** và phải thay bằng mẫu đơn vị khi có.
 - Mọi file text dùng UTF-8 để tránh lỗi tiếng Việt.
 
 ## Kiến trúc
@@ -99,7 +99,7 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 - `bienban/` — package lõi: `timecode.py`, `schema.py`, `roster.py`, `transcript.py`, `audio.py`, `format.py`, `media.py`, `docx_writer.py`, `serialization.py`, `validation.py`.
 - `scripts/` — `transcribe.py` (Stage 2, local), `split_transcript.py`, `build_docx.py` (Stage 4).
 - `tests/` — unittest, **106 tests** (đã chạy lại `Ran 106 tests ... OK`, exit 0, ngày 13/12/2026). Chi tiết lệnh ở `ARCHITECTURE.md`.
-- `docs/` — `Nghich_dinh_30_spec.md`, `board_minutes_requirements.md`, `output_quality_gate.md`, `prompt_stage3_extract.md`, `bien_tap_transcript.md`, `RESEARCH_EXISTING_SOLUTIONS.md`, `REPOSITORY_TECHNICAL_REVIEW.md`, `REUSE_DECISION.md`.
+- `docs/` — `Nghich_dinh_30_spec.md`, `board_minutes_requirements.md`, `output_quality_gate.md`, `prompt_stage3_extract.md`, `bien_tap_transcript.md`, `RESEARCH_EXISTING_SOLUTIONS.md`, `REPOSITORY_TECHNICAL_REVIEW.md`, `REUSE_DECISION.md`, `templates/mau_bien_ban_HDQT_ND30.md`.
 - `.venv/` — Python 3.11 + faster-whisper 1.2.1 + python-docx 1.2.0 (đã được duyệt).
 - `testduan.m4a` — ghi âm thật, 2h01m21s, mono 48 kHz, AAC 68 kbps (bitrate thấp).
 - `.gitignore` — chặn audio/transcript/docx thật; `.codetree/` là cache công cụ.
@@ -129,6 +129,12 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 - **Mỗi kết luận, quyết định, nhiệm vụ** cần có: nội dung, người chịu trách nhiệm, thời hạn (nếu có), căn cứ thực hiện, timestamp.
 - **Công cụ**: được dùng AI cho STT/biên tập/tổng hợp, nhưng dữ liệu HĐQT là nội bộ → mặc định chạy local.
 - **Hạn**: càng sớm càng tốt, mốc bàn giao cụ thể chưa chốt.
+
+## Quyết định bổ sung của chủ dự án (14/12/2026)
+
+- **Áp dụng thể thức NĐ30/2020/NĐ-CP** làm chuẩn trình bày biên bản (tự nguyện, theo quyết định của đơn vị), kể cả khi không thuộc đối tượng bắt buộc. Cách ghi: *"áp dụng thể thức NĐ30 theo quyết định của đơn vị"*; không ghi "bắt buộc theo NĐ30"/"tuân thủ NĐ30" khi chưa xác nhận loại hình tổ chức.
+- **Chưa có mẫu biên bản của đơn vị** → dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158 làm mẫu tạm; đầu ra chỉ là `draft`; thay bằng mẫu đơn vị khi được cấp.
+- **Đã cho phép chạy pipeline trên file ghi âm thật** (`testduan.m4a`) để đánh giá chất lượng. Vẫn **local-only**, không upload.
 
 ## Câu hỏi pháp lý/cấu trúc còn mở (chặn chốt mẫu)
 1. Tổ chức là **CTCP tư nhân, DNNH hay loại hình khác**? Có **quy chế nội bộ** áp dụng NĐ30 không? (quyết định căn cứ pháp lý chính: NĐ30 tham chiếu hay Luật DN Điều 157/158 bắt buộc).

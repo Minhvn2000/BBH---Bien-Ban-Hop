@@ -8,6 +8,7 @@ venv/
 
 # Công cụ tìm kiếm code
 .codetree/
+.opencode/
 
 # Model weights / cache (không commit)
 models/

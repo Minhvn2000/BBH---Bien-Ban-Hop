@@ -3,9 +3,15 @@
 Chuyển bản ghi âm cuộc họp Hội đồng quản trị (tiếng Việt) thành:
 
 1. **Transcript đã biên tập** — bỏ từ thừa/câu lặp, không đổi nội dung phát biểu.
-2. **File Word biên bản** — nội dung thảo luận, ý kiến từng thành viên, kết luận, phân công nhiệm vụ kèm thời hạn; thể thức **tham chiếu** Nghị định 30/2020/NĐ-CP (chưa xác nhận loại hình tổ chức nên chưa được gọi là "đúng thể thức NĐ30").
+2. **File Word biên bản** — nội dung thảo luận, ý kiến từng thành viên, kết luận, phân công nhiệm vụ kèm thời hạn; **áp dụng thể thức Nghị định 30/2020/NĐ-CP theo quyết định của đơn vị** (chưa xác nhận loại hình tổ chức nên không gọi là "đúng thể thức NĐ30" hay "bắt buộc theo NĐ30").
 
 Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
+
+## Quyết định của chủ dự án (14/12/2026)
+
+1. **Áp dụng thể thức NĐ30/2020/NĐ-CP** làm chuẩn trình bày biên bản, kể cả khi đơn vị không thuộc đối tượng bắt buộc. Cách ghi thống nhất: *"áp dụng thể thức NĐ30 theo quyết định của đơn vị"*. Không ghi "bắt buộc theo NĐ30" hoặc "tuân thủ NĐ30" khi chưa xác nhận loại hình tổ chức.
+2. **Chưa có mẫu biên bản của đơn vị** → dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158 Luật Doanh nghiệp làm mẫu tạm; thay bằng mẫu đơn vị khi được cấp. Mẫu tạm chỉ xuất ở trạng thái `draft`.
+3. **Đã cho phép chạy pipeline trên file ghi âm thật** (`testduan.m4a`) để đánh giá chất lượng. Dữ liệu vẫn xử lý **local**, không upload ra ngoài.
 
 > **Pháp lý**: biên bản HĐQT công ty (nếu thuộc Luật Doanh nghiệp) phải đối chiếu **Điều 157** (điều kiện họp/biểu quyết) và **Điều 158** (nội dung biên bản). NĐ30 chỉ bắt buộc trực tiếp với cơ quan/tổ chức nhà nước và DNNN. Kết quả biểu quyết lưu **theo tên từng thành viên** (số phiếu chỉ là dẫn xuất). Ngoại lệ chữ ký (Điều 158 khoản 2) không được tự động áp dụng — chỉ chuyển kiểm tra thủ công. Xem `docs/Nghich_dinh_30_spec.md`.
 
@@ -14,10 +20,11 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 | Stage | Nội dung | Trạng thái |
 |-------|----------|------------|
 | 1 | Đọc/chia đoạn audio (ffprobe/ffmpeg) | ✅ code + test |
-| 2 | Speech-to-text local (faster-whisper) | ✅ chạy thật (mẫu 3 phút) |
+| 2 | Speech-to-text local (faster-whisper) | 🔄 đang chạy thử 5 phút trên audio thật (14/12/2026) |
 | 3 | Trích xuất thông tin | 🔄 thủ công có kiểm soát; LLM local **chưa được duyệt** |
-| 4 | Sinh DOCX (python-docx) | ✅ code + test; chưa có mẫu đơn vị |
+| 4 | Sinh DOCX (python-docx) | ✅ code + test; dùng mẫu tạm tham chiếu NĐ30 (chưa có mẫu đơn vị) |
 | — | Spec pháp lý & kiến trúc | ✅ baseline 13/12/2026 (Điều 157 Verified; Điều 158 khoản 2/4/5 Claimed) |
+| — | Mẫu biên bản tạm (NĐ30 + Điều 158) | 📄 `docs/templates/mau_bien_ban_HDQT_ND30.md` — chỉ dùng `draft` |
 | — | Biên tập transcript | 📄 quy tắc tại `docs/bien_tap_transcript.md` |
 | — | Cổng chất lượng draft → reviewed → final | 📄 `docs/output_quality_gate.md` |
 
