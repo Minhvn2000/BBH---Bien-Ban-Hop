@@ -24,7 +24,10 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 | PhoWhisper-large-ct2 (bên thứ ba) | Nội dung khá nhưng **gộp mất mốc thời gian** (80 giây → 3 đoạn) | ❌ |
 | **large-v3 (Systran, MIT), raw, VAD bật** | Đúng "chuyển giao", "scan lên hết chưa", "Rồi ạ"; 26 đoạn có timestamp | ✅ **chọn** |
 
-Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3× thời gian thực trên CPU int8); vẫn có thể sai chữ/nhầm tên riêng → **bắt buộc người rà lại**.
+Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3–1,7× thời gian thực trên CPU int8); vẫn có thể sai chữ/nhầm tên riêng → **bắt buộc người rà lại**.
+- `large-v3` trên máy này chạy **12 luồng CPU bị chết không báo lỗi** (exit 1); `transcribe.py` mặc định `--cpu-threads 4`.
+- **Ảo giác đã xác nhận**: cả `medium` và `large-v3` đều sinh câu "Hãy subscribe cho kênh La La School…" ở cuối đoạn cắt/khoảng lặng (gặp ở clip 0–60s và 01:59:49) → không phải lời người nói; không đưa vào biên bản, luôn rà soát.
+- Đã chạy toàn bộ 121 phút theo **13 khối 10 phút, overlap 15 giây**, tự gộp thành `transcripts/testduan.raw.json`.
 
 > **Pháp lý**: biên bản HĐQT công ty (nếu thuộc Luật Doanh nghiệp) phải đối chiếu **Điều 157** (điều kiện họp/biểu quyết) và **Điều 158** (nội dung biên bản). NĐ30 chỉ bắt buộc trực tiếp với cơ quan/tổ chức nhà nước và DNNN. Kết quả biểu quyết lưu **theo tên từng thành viên** (số phiếu chỉ là dẫn xuất). Ngoại lệ chữ ký (Điều 158 khoản 2) không được tự động áp dụng — chỉ chuyển kiểm tra thủ công. Xem `docs/Nghich_dinh_30_spec.md`.
 

@@ -136,6 +136,7 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 - **Chưa có mẫu biên bản của đơn vị** → dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158 làm mẫu tạm; đầu ra chỉ là `draft`; thay bằng mẫu đơn vị khi được cấp.
 - **Đã cho phép chạy pipeline trên file ghi âm thật** (`testduan.m4a`) để đánh giá chất lượng. Vẫn **local-only**, không upload.
 - **Đã cho phép tải/cài model nguồn mở giấy phép permissive (MIT/BSD-3)** (17/12/2026). Đã tải `Systran/faster-whisper-large-v3` (MIT) và `thoaibuiic/PhoWhisper-large-ct2` (nhãn MIT); chọn **large-v3** làm model STT vì đúng từ khóa và giữ timestamp tốt nhất trên đoạn thử.
+- **Ghi chú kỹ thuật (17/12/2026)**: `large-v3` chạy 12 luồng CPU bị chết không báo lỗi → `transcribe.py` mặc định `--cpu-threads 4`; transcript full chạy theo khối 10 phút (overlap 15s) rồi gộp để không mất tiến độ khi bị ngắt. Đã xác nhận câu "subscribe La La School" là **ảo giác** của model (xuất hiện cả ở cuối clip 0–60s), không đưa vào biên bản.
 
 ## Câu hỏi pháp lý/cấu trúc còn mở (chặn chốt mẫu)
 1. Tổ chức là **CTCP tư nhân, DNNH hay loại hình khác**? Có **quy chế nội bộ** áp dụng NĐ30 không? (quyết định căn cứ pháp lý chính: NĐ30 tham chiếu hay Luật DN Điều 157/158 bắt buộc).

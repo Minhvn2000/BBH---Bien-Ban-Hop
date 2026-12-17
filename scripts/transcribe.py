@@ -36,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--language", default="vi", help="mã ngôn ngữ (mặc định: vi)")
     parser.add_argument("--device", default="cpu", help="cpu hoặc cuda")
     parser.add_argument("--compute-type", default="int8", help="int8, float16, int8_float16...")
+    parser.add_argument("--cpu-threads", type=int, default=4, help="số luồng CPU (mặc định: 4; large-v3 với 12 luồng bị chết không báo lỗi)")
     parser.add_argument("--beam-size", type=int, default=5)
     parser.add_argument("--output-dir", default="transcripts")
     parser.add_argument("--start", type=float, default=0.0, help="giây bắt đầu (để chạy thử một đoạn)")
@@ -85,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     from faster_whisper import WhisperModel
 
     print(f"Nạp model {args.model} ({args.device}/{args.compute_type})...")
-    model = WhisperModel(args.model, device=args.device, compute_type=args.compute_type)
+    model = WhisperModel(args.model, device=args.device, compute_type=args.compute_type, cpu_threads=args.cpu_threads)
 
     print("Bắt đầu nhận dạng...")
     started = time.perf_counter()
