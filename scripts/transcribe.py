@@ -3,7 +3,7 @@
 Không gửi dữ liệu ra ngoài. Model được tải về một lần rồi chạy trên CPU/GPU của máy.
 
 Ví dụ:
-    .\.venv\Scripts\python.exe scripts\transcribe.py testduan.m4a --model medium
+    .\.venv\Scripts\python.exe scripts\transcribe.py testduan.m4a --model large-v3
     .\.venv\Scripts\python.exe scripts\transcribe.py testduan.m4a --duration 300 --start 0
 
 Bản ghi thô (raw) không bao giờ bị ghi đè: nếu file đã tồn tại, script dừng.
@@ -32,7 +32,7 @@ from bienban.timecode import format_hms_ms
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Speech-to-text local cho cuộc họp HĐQT")
     parser.add_argument("audio", help="đường dẫn file audio")
-    parser.add_argument("--model", default="medium", help="kích thước model Whisper (mặc định: medium)")
+    parser.add_argument("--model", default="large-v3", help="model Whisper (mặc định: large-v3)")
     parser.add_argument("--language", default="vi", help="mã ngôn ngữ (mặc định: vi)")
     parser.add_argument("--device", default="cpu", help="cpu hoặc cuda")
     parser.add_argument("--compute-type", default="int8", help="int8, float16, int8_float16...")

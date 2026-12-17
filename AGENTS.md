@@ -93,7 +93,7 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 ## Kiến trúc
 - 4 stage độc lập, thay thế được, chạy lại được từng stage; mỗi stage xuất artifact có schema rõ ràng (đặc biệt transcript + timestamp).
 - Stage 1 và 2 phải giữ timestamp, đúng thứ tự thời gian, và không mất nội dung ở ranh giới các đoạn audio.
-- Stack đã dùng: Python 3.11 (`.venv`), `faster-whisper` (STT local), `python-docx` (DOCX), `ffmpeg/ffprobe` (audio). **Chưa chốt**: LLM cho Stage 3 (Ollama cần duyệt riêng) và DOCX template của đơn vị.
+- Stack đã dùng: Python 3.11 (`.venv`), `faster-whisper` (STT local, model **`large-v3`** — `Systran/faster-whisper-large-v3`, MIT, chốt 17/12/2026 sau khi so sánh `medium`/PhoWhisper-large/large-v3 trên 80 giây audio thật; xem README), `python-docx` (DOCX), `ffmpeg/ffprobe` (audio). **Chưa chốt**: LLM cho Stage 3 (Ollama cần duyệt riêng) và DOCX template của đơn vị.
 
 ## Cấu trúc workspace hiện tại
 - `bienban/` — package lõi: `timecode.py`, `schema.py`, `roster.py`, `transcript.py`, `audio.py`, `format.py`, `media.py`, `docx_writer.py`, `serialization.py`, `validation.py`.
@@ -109,7 +109,7 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 ## Cách chạy
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v   # test
-.\.venv\Scripts\python.exe scripts\transcribe.py testduan.m4a --model medium
+.\.venv\Scripts\python.exe scripts\transcribe.py testduan.m4a --model large-v3
 .\.venv\Scripts\python.exe scripts\build_docx.py output\bien_ban.json -o output\bien_ban.docx
 ```
 
@@ -135,6 +135,7 @@ Quy ước tên file: `*_draft.docx` → `*_reviewed.docx` → `*_final.docx`. K
 - **Áp dụng thể thức NĐ30/2020/NĐ-CP** làm chuẩn trình bày biên bản (tự nguyện, theo quyết định của đơn vị), kể cả khi không thuộc đối tượng bắt buộc. Cách ghi: *"áp dụng thể thức NĐ30 theo quyết định của đơn vị"*; không ghi "bắt buộc theo NĐ30"/"tuân thủ NĐ30" khi chưa xác nhận loại hình tổ chức.
 - **Chưa có mẫu biên bản của đơn vị** → dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158 làm mẫu tạm; đầu ra chỉ là `draft`; thay bằng mẫu đơn vị khi được cấp.
 - **Đã cho phép chạy pipeline trên file ghi âm thật** (`testduan.m4a`) để đánh giá chất lượng. Vẫn **local-only**, không upload.
+- **Đã cho phép tải/cài model nguồn mở giấy phép permissive (MIT/BSD-3)** (17/12/2026). Đã tải `Systran/faster-whisper-large-v3` (MIT) và `thoaibuiic/PhoWhisper-large-ct2` (nhãn MIT); chọn **large-v3** làm model STT vì đúng từ khóa và giữ timestamp tốt nhất trên đoạn thử.
 
 ## Câu hỏi pháp lý/cấu trúc còn mở (chặn chốt mẫu)
 1. Tổ chức là **CTCP tư nhân, DNNH hay loại hình khác**? Có **quy chế nội bộ** áp dụng NĐ30 không? (quyết định căn cứ pháp lý chính: NĐ30 tham chiếu hay Luật DN Điều 157/158 bắt buộc).

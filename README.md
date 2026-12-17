@@ -12,6 +12,19 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 1. **Áp dụng thể thức NĐ30/2020/NĐ-CP** làm chuẩn trình bày biên bản, kể cả khi đơn vị không thuộc đối tượng bắt buộc. Cách ghi thống nhất: *"áp dụng thể thức NĐ30 theo quyết định của đơn vị"*. Không ghi "bắt buộc theo NĐ30" hoặc "tuân thủ NĐ30" khi chưa xác nhận loại hình tổ chức.
 2. **Chưa có mẫu biên bản của đơn vị** → dùng **mẫu nội bộ** tham chiếu NĐ30 + nội dung Điều 158 Luật Doanh nghiệp làm mẫu tạm; thay bằng mẫu đơn vị khi được cấp. Mẫu tạm chỉ xuất ở trạng thái `draft`.
 3. **Đã cho phép chạy pipeline trên file ghi âm thật** (`testduan.m4a`) để đánh giá chất lượng. Dữ liệu vẫn xử lý **local**, không upload ra ngoài.
+4. **Đã cho phép tải/cài model nguồn mở có giấy phép permissive (MIT/BSD-3)** để cải thiện STT (17/12/2026). Đã tải `Systran/faster-whisper-large-v3` (MIT, ~3,15 GB) và `thoaibuiic/PhoWhisper-large-ct2` (nhãn MIT, ~3,09 GB).
+
+### Đánh giá model STT (17/12/2026, 80 giây quanh 01:56:30–01:57:50)
+
+Đối chiếu 9 giây người dùng xác nhận nghe được ("Ngọc sẽ chuyển giao cái phần này / bộ tài liệu số của cái này chưa / có rồi ạ / scan lên hết chưa / rồi ạ"):
+
+| Model / cấu hình | Kết quả | Chọn? |
+|---|---|---|
+| `medium` (raw / lọc nhiễu / no-VAD / thêm gợi ý từ) | Sai "chuyển giao" → "chuyển đoán/chuyển lau"; sai "scan" → "scale" | ❌ |
+| PhoWhisper-large-ct2 (bên thứ ba) | Nội dung khá nhưng **gộp mất mốc thời gian** (80 giây → 3 đoạn) | ❌ |
+| **large-v3 (Systran, MIT), raw, VAD bật** | Đúng "chuyển giao", "scan lên hết chưa", "Rồi ạ"; 26 đoạn có timestamp | ✅ **chọn** |
+
+Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3× thời gian thực trên CPU int8); vẫn có thể sai chữ/nhầm tên riêng → **bắt buộc người rà lại**.
 
 > **Pháp lý**: biên bản HĐQT công ty (nếu thuộc Luật Doanh nghiệp) phải đối chiếu **Điều 157** (điều kiện họp/biểu quyết) và **Điều 158** (nội dung biên bản). NĐ30 chỉ bắt buộc trực tiếp với cơ quan/tổ chức nhà nước và DNNN. Kết quả biểu quyết lưu **theo tên từng thành viên** (số phiếu chỉ là dẫn xuất). Ngoại lệ chữ ký (Điều 158 khoản 2) không được tự động áp dụng — chỉ chuyển kiểm tra thủ công. Xem `docs/Nghich_dinh_30_spec.md`.
 
@@ -20,7 +33,7 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 | Stage | Nội dung | Trạng thái |
 |-------|----------|------------|
 | 1 | Đọc/chia đoạn audio (ffprobe/ffmpeg) | ✅ code + test |
-| 2 | Speech-to-text local (faster-whisper) | 🔄 đang chạy thử 5 phút trên audio thật (14/12/2026) |
+| 2 | Speech-to-text local (faster-whisper `large-v3`) | 🔄 đã chọn model 17/12/2026; chạy toàn bộ 121 phút |
 | 3 | Trích xuất thông tin | 🔄 thủ công có kiểm soát; LLM local **chưa được duyệt** |
 | 4 | Sinh DOCX (python-docx) | ✅ code + test; dùng mẫu tạm tham chiếu NĐ30 (chưa có mẫu đơn vị) |
 | — | Spec pháp lý & kiến trúc | ✅ baseline 13/12/2026 (Điều 157 Verified; Điều 158 khoản 2/4/5 Claimed) |
@@ -40,7 +53,7 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 
 # Stage 2: transcribe (local, không upload)
-.\.venv\Scripts\python.exe -u scripts\transcribe.py testduan.m4a --model medium
+.\.venv\Scripts\python.exe -u scripts\transcribe.py testduan.m4a --model large-v3
 
 # chia transcript thành khối để đọc
 .\.venv\Scripts\python.exe scripts\split_transcript.py transcripts\testduan.raw.json --window 900
