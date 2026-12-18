@@ -117,6 +117,19 @@ def _add_title(doc) -> None:
     _paragraph(doc, TITLE, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, size=14, space_before=12, space_after=6)
 
 
+def _add_status_label(doc, status: str) -> None:
+    if status == "draft":
+        _paragraph(
+            doc,
+            "BẢN NHÁP - KHÔNG DÙNG CHÍNH THỨC",
+            bold=True,
+            align=WD_ALIGN_PARAGRAPH.CENTER,
+            size=12,
+            space_before=0,
+            space_after=6,
+        )
+
+
 def _add_meta(doc, data: MeetingDocument) -> None:
     time_line = "Thời gian: "
     if data.start_time.strip():
@@ -233,7 +246,7 @@ def _add_signatures(doc, data: MeetingDocument) -> None:
     right.add_paragraph("(Ký, ghi rõ họ tên)").alignment = WD_ALIGN_PARAGRAPH.CENTER
 
 
-def build_meeting_document(data: MeetingDocument, fmt: DocFormat | None = None):
+def build_meeting_document(data: MeetingDocument, fmt: DocFormat | None = None, status: str = "draft"):
     """Trả về ``docx.Document`` đã dựng đầy đủ nội dung."""
     doc_format = fmt or default_format()
     document = Document()
@@ -243,6 +256,7 @@ def build_meeting_document(data: MeetingDocument, fmt: DocFormat | None = None):
 
     _add_header(document, data, doc_format)
     _add_title(document)
+    _add_status_label(document, status)
     _add_meta(document, data)
     _add_attendees(document, data)
     _add_discussion(document, data)

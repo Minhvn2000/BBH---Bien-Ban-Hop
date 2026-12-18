@@ -39,6 +39,24 @@ class TranscribeJobApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 409)
         self.assertIn("Đang có phiên nhận dạng chạy", res.json()["detail"])
 
+    def test_transcribe_sanitizes_windows_illegal_filename_chars(self) -> None:
+        client = TestClient(app)
+        with tempfile.TemporaryDirectory() as td:
+            uploads = Path(td)
+            with patch("app.main.UPLOADS_DIR", uploads), patch(
+                "app.main.job_manager.start_transcribe", return_value="job1"
+            ) as start:
+                res = client.post(
+                    "/api/transcribe",
+                    files={"file": ('bad?name:"x".m4a', io.BytesIO(b"fake-audio"), "audio/mp4")},
+                    data={"model": "large-v3"},
+                )
+        self.assertEqual(res.status_code, 200)
+        saved_path = start.call_args.args[0]
+        self.assertNotIn("?", saved_path.name)
+        self.assertNotIn(":", saved_path.name)
+        self.assertNotIn('"', saved_path.name)
+
     def test_job_status_returns_done_and_raw_path(self) -> None:
         client = TestClient(app)
         fake = {"status": "done", "log_tail": "ok", "raw_json": "transcripts/meeting.raw.json", "error": None}
@@ -92,6 +110,31 @@ class ExportDocxApiTests(unittest.TestCase):
             self.assertTrue(body["saved"].endswith("_draft.docx"))
             self.assertTrue((out / "bien_ban_draft.docx").exists())
             self.assertIsInstance(body["warnings"], list)
+
+    def test_export_docx_contains_draft_label_in_content(self) -> None:
+        client = TestClient(app)
+        payload = {
+            "company_name": "Công ty ABC",
+            "meeting_date": "07/12/2026",
+            "doc_number": "01/BB-HDQT",
+            "location": "Hà Nội",
+            "chair": {"name": "Chủ trì", "title": "CT"},
+            "secretary": {"name": "Thư ký", "title": "TK"},
+            "attendees": [{"name": "Chủ trì"}],
+            "sections": [{"heading": "Thảo luận", "paragraphs": ["Nội dung"]}],
+            "conclusions": [],
+            "tasks": [],
+            "needs_verification": [],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            with patch("app.main.OUTPUT_DIR", out):
+                res = client.post("/api/export-docx", json={"filename": "bb", "document": payload})
+            self.assertEqual(res.status_code, 200)
+            from docx import Document
+            doc = Document(out / "bb_draft.docx")
+            texts = [p.text.upper() for p in doc.paragraphs]
+            self.assertTrue(any("BẢN NHÁP" in t or "BAN NHAP" in t for t in texts))
 
     def test_export_docx_sanitizes_filename(self) -> None:
         client = TestClient(app)

@@ -47,6 +47,10 @@ def health() -> dict[str, object]:
 
 def _safe_name(name: str) -> str:
     cleaned = Path(name).name.strip().replace("\x00", "")
+    # Windows-illegal and path separators
+    for ch in '<>:"/\\|?*':
+        cleaned = cleaned.replace(ch, "_")
+    cleaned = "".join(ch for ch in cleaned if ord(ch) >= 32).strip().strip(".")
     if not cleaned or cleaned in {".", ".."}:
         raise HTTPException(status_code=400, detail="Tên file không hợp lệ.")
     return cleaned
@@ -62,6 +66,8 @@ def _safe_under(base: Path, user_path: str) -> Path:
 
 @app.post("/api/transcribe")
 async def transcribe_audio(file: UploadFile = File(...), model: str = Form("large-v3")) -> dict[str, object]:
+    if job_manager.is_running():
+        raise HTTPException(status_code=409, detail="Đang có phiên nhận dạng chạy.")
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     filename = _safe_name(file.filename or "upload.audio")
     target = UPLOADS_DIR / filename

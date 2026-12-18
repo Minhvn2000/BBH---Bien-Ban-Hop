@@ -33,9 +33,12 @@ class JobManager:
             return None
         return self._jobs.get(self._current_id)
 
-    def _is_running(self) -> bool:
+    def is_running(self) -> bool:
         current = self._current()
         return current is not None and current.status == "running"
+
+    def _is_running(self) -> bool:
+        return self.is_running()
 
     def start_transcribe(self, audio_path: Path, model: str, output_dir: Path, project_root: Path) -> str:
         if self._is_running():
