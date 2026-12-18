@@ -50,3 +50,6 @@ docs/internal/
 # Tạm
 *.log
 tmp/
+
+# Superpowers SDD workspace
+.superpowers/
