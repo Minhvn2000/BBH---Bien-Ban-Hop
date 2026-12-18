@@ -59,6 +59,14 @@ class SummarizeApiTests(unittest.TestCase):
         self.assertIn("Ollama", res.json()["detail"])
 
 
+class IndexUiTests(unittest.TestCase):
+    def test_index_serves_html(self) -> None:
+        client = TestClient(app)
+        res = client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Biên bản cuộc họp", res.text)
+
+
 class ExportDocxApiTests(unittest.TestCase):
     def test_export_docx_creates_draft_file(self) -> None:
         client = TestClient(app)

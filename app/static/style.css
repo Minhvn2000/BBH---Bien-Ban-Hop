@@ -1,0 +1,20 @@
+body { font-family: Arial, sans-serif; background: #f6f7fb; color: #222; margin: 0; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+h1 { margin-bottom: 4px; }
+.card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 14px 0; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+label { display: block; margin: 8px 0; font-size: 14px; }
+input, textarea, button { font: inherit; }
+input, textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; border-radius: 4px; }
+button { padding: 8px 12px; cursor: pointer; }
+.status { padding: 8px; background: #f2f2f2; border-radius: 4px; margin: 8px 0; white-space: pre-wrap; }
+.muted { color: #555; }
+.small { font-size: 13px; }
+.segments { max-height: 360px; overflow: auto; border: 1px solid #ddd; }
+.seg { display: grid; grid-template-columns: 90px 160px 1fr; gap: 8px; padding: 8px; border-bottom: 1px solid #eee; align-items: start; }
+.seg input { width: 100%; }
+.time { font-family: Consolas, monospace; font-size: 12px; color: #444; padding-top: 8px; }
+.warn { color: #8a4b00; }
+.ok { color: #1a6b1a; }
+code { background: #f0f0f0; padding: 1px 4px; }

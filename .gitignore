@@ -53,3 +53,5 @@ tmp/
 
 # Superpowers SDD workspace
 .superpowers/
+
+uploads/

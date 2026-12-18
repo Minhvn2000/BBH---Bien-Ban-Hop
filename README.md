@@ -75,3 +75,44 @@ Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3–1,7× thời gian thực
 - **Người duyệt**: văn bản phải qua kiểm tra trước khi dùng chính thức.
 
 Chi tiết quy ước: `AGENTS.md` và `ARCHITECTURE.md`.
+
+
+## App local (B1 - cho nh?n s? doanh nghi?p t? thao t?c)
+
+App web ch?y local (`localhost`), h? tr? Windows + macOS, kh?ng upload d? li?u.
+
+### C?i 1 l?n
+1. C?i Python 3.11+.
+2. C?i `ffmpeg` v? b?o ??m c? trong `PATH`.
+3. (T?y ch?n, ?? d?ng AI t?m t?t b??c 3) C?i Ollama v? `ollama pull <model>`.
+4. L?y m? ngu?n t? GitHub (t?i ZIP ho?c `git clone`).
+5. T?o m?i tr??ng v? c?i th? vi?n:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+```bash
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+```
+
+> C? th? ??a link GitHub cho OpenCode v? y?u c?u: "??c README r?i c?i gi?p theo h??ng d?n cho m?y t?i".
+
+### Ch?y app
+
+```powershell
+.\.venv\Scripts\python.exe scripts\run_app.py
+```
+
+```bash
+./.venv/bin/python scripts/run_app.py
+```
+
+M? `http://127.0.0.1:8765`.
+
+### Ghi ch?
+- L?n ch?y STT ??u ti?n c? th? t? t?i model `large-v3` (~3.1 GB).
+- N?u ch?a c? Ollama, app v?n ch?y ???c ? ch? ?? **kh?ng AI** (nh?p form th? c?ng + xu?t Word nh?p).
+- ??u ra l? `*_draft.docx` (B?N NH?P), c?n ng??i r? so?t tr??c khi d?ng ch?nh th?c.

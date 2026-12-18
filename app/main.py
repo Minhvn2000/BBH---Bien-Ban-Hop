@@ -6,6 +6,8 @@ import shutil
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import ollama_client
 from app.jobs import JobManager
@@ -21,6 +23,7 @@ TRANSCRIPTS_DIR = PROJECT_ROOT / "transcripts"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 
 job_manager = JobManager()
+STATIC_DIR = PROJECT_ROOT / "app" / "static"
 
 
 def check_ollama() -> tuple[bool, list[str]]:
@@ -168,3 +171,14 @@ def save_reviewed(payload: dict[str, object]) -> dict[str, object]:
     except ValueError:
         saved = str(reviewed_path)
     return {"saved": saved}
+
+@app.get("/")
+def index() -> FileResponse:
+    index_path = STATIC_DIR / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Chưa có giao diện.")
+    return FileResponse(index_path)
+
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

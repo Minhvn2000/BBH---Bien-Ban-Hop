@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Biên bản cuộc họp HĐQT (Local)</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <h1>Biên bản cuộc họp HĐQT (Local)</h1>
+    <p class="muted">Chạy hoàn toàn trên máy. Không tải dữ liệu họp lên mạng. Đầu ra là <strong>BẢN NHÁP</strong>, cần người rà soát.</p>
+
+    <section class="card">
+      <h2>0) Kiểm tra hệ thống</h2>
+      <div id="health" class="status">Đang kiểm tra...</div>
+      <button id="btnHealth" type="button">Kiểm tra lại</button>
+    </section>
+
+    <section class="card">
+      <h2>1) Chọn file ghi âm & tạo transcript</h2>
+      <div class="row">
+        <input id="audioFile" type="file" accept="audio/*,.m4a,.wav,.mp3,.mp4" />
+        <label>Model STT <input id="sttModel" value="large-v3" /></label>
+        <button id="btnTranscribe" type="button">Tạo transcript</button>
+      </div>
+      <div id="jobStatus" class="status"></div>
+      <label>Log
+        <textarea id="jobLog" rows="6" readonly></textarea>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>2) Rà soát transcript</h2>
+      <div class="row">
+        <input id="rawPath" placeholder="transcripts/xxx.raw.json" style="min-width:320px" />
+        <button id="btnLoad" type="button">Tải transcript</button>
+        <button id="btnSaveReviewed" type="button">Lưu bản đã rà soát</button>
+      </div>
+      <p class="muted small">Sửa nội dung, gõ tên người nói (nếu chắc). Không tự đoán người nói. Đánh dấu dòng cần xác minh bằng cách thêm <code>[CẦN XÁC MINH]</code> vào nội dung.</p>
+      <div id="segments" class="segments"></div>
+    </section>
+
+    <section class="card">
+      <h2>3) AI tóm tắt nháp (tùy chọn) / Điền biên bản</h2>
+      <div class="row">
+        <label>Model Ollama <input id="ollamaModel" placeholder="vd: qwen2.5:7b" /></label>
+        <button id="btnSummarize" type="button">AI tóm tắt nháp</button>
+        <span id="aiMode" class="muted small"></span>
+      </div>
+      <div class="grid">
+        <label>Tên cuộc họp <input id="meeting_title" /></label>
+        <label>Ngày họp <input id="meeting_date" placeholder="DD/MM/YYYY" /></label>
+        <label>Địa điểm <input id="location" /></label>
+        <label>Giờ bắt đầu <input id="start_time" /></label>
+        <label>Giờ kết thúc <input id="end_time" /></label>
+        <label>Đơn vị/Công ty <input id="company_name" /></label>
+        <label>Số biên bản <input id="doc_number" /></label>
+        <label>Tên file xuất <input id="export_name" value="bien_ban_hop" /></label>
+      </div>
+      <label>Thành phần tham dự (mỗi dòng: Tên | Chức danh | Vai trò)
+        <textarea id="participants" rows="4" placeholder="Nguyễn Văn A | Chủ tịch HĐQT | Chủ trì"></textarea>
+      </label>
+      <label>Chương trình / Nội dung chính
+        <textarea id="agenda" rows="3"></textarea>
+      </label>
+      <label>Diễn biến thảo luận (tóm tắt, có mốc giờ nếu có)
+        <textarea id="discussion" rows="6"></textarea>
+      </label>
+      <label>Kết luận (mỗi dòng: Nội dung | Người phụ trách | Hạn)
+        <textarea id="conclusions" rows="4"></textarea>
+      </label>
+      <label>Nhiệm vụ / Phân công (mỗi dòng: Nhiệm vụ | Người phụ trách | Hạn)
+        <textarea id="assignments" rows="4"></textarea>
+      </label>
+      <label>Cần rà soát / [CẦN XÁC MINH]
+        <textarea id="needs_review" rows="3"></textarea>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>4) Xuất Word (BẢN NHÁP)</h2>
+      <div class="row">
+        <button id="btnExport" type="button">Xuất .docx (BẢN NHÁP)</button>
+      </div>
+      <div id="exportStatus" class="status"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
