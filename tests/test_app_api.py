@@ -1,5 +1,8 @@
 import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -45,6 +48,32 @@ class TranscribeJobApiTests(unittest.TestCase):
         body = res.json()
         self.assertEqual(body["status"], "done")
         self.assertEqual(body["raw_json"], "transcripts/meeting.raw.json")
+
+
+class TranscriptApiTests(unittest.TestCase):
+    def test_save_reviewed_writes_separate_file_and_keeps_raw(self) -> None:
+        client = TestClient(app)
+        with tempfile.TemporaryDirectory() as td:
+            transcripts = Path(td)
+            raw = transcripts / "meeting.raw.json"
+            raw.write_text(json.dumps({"segments": [{"start": 0.0, "end": 1.0, "text": "xin chao", "speaker": None}]}), encoding="utf-8")
+            with patch("app.main.TRANSCRIPTS_DIR", transcripts):
+                res = client.post(
+                    "/api/transcript/reviewed",
+                    json={"source_raw": "meeting.raw.json", "segments": [{"start": 0.0, "end": 1.0, "text": "sua", "speaker": "A"}]},
+                )
+            self.assertEqual(res.status_code, 200)
+            saved = transcripts / "meeting.reviewed.json"
+            self.assertTrue(saved.exists())
+            self.assertEqual(json.loads(raw.read_text(encoding="utf-8"))["segments"][0]["text"], "xin chao")
+            self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["segments"][0]["text"], "sua")
+
+    def test_transcript_path_outside_transcripts_rejected(self) -> None:
+        client = TestClient(app)
+        with tempfile.TemporaryDirectory() as td:
+            with patch("app.main.TRANSCRIPTS_DIR", Path(td)):
+                res = client.get("/api/transcript", params={"path": "../secrets.raw.json"})
+        self.assertEqual(res.status_code, 400)
 
 
 if __name__ == "__main__":
