@@ -77,16 +77,16 @@ Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3–1,7× thời gian thực
 Chi tiết quy ước: `AGENTS.md` và `ARCHITECTURE.md`.
 
 
-## App local (B1 - cho nh?n s? doanh nghi?p t? thao t?c)
+## App local (B1 - cho nhân sự doanh nghiệp tự thao tác)
 
-App web ch?y local (`localhost`), h? tr? Windows + macOS, kh?ng upload d? li?u.
+App web chạy local (`localhost`), hỗ trợ Windows + macOS, không upload dữ liệu.
 
-### C?i 1 l?n
-1. C?i Python 3.11+.
-2. C?i `ffmpeg` v? b?o ??m c? trong `PATH`.
-3. (T?y ch?n, ?? d?ng AI t?m t?t b??c 3) C?i Ollama v? `ollama pull <model>`.
-4. L?y m? ngu?n t? GitHub (t?i ZIP ho?c `git clone`).
-5. T?o m?i tr??ng v? c?i th? vi?n:
+### Cài 1 lần
+1. Cài Python 3.11+.
+2. Cài `ffmpeg` và bảo đảm có trong `PATH`.
+3. (Tùy chọn, để dùng AI tóm tắt bước 3) Cài Ollama và `ollama pull <model>`.
+4. Lấy mã nguồn từ GitHub (tải ZIP hoặc `git clone`).
+5. Tạo môi trường và cài thư viện:
 
 ```powershell
 python -m venv .venv
@@ -98,9 +98,9 @@ python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt
 ```
 
-> C? th? ??a link GitHub cho OpenCode v? y?u c?u: "??c README r?i c?i gi?p theo h??ng d?n cho m?y t?i".
+> Có thể đưa link GitHub cho OpenCode và yêu cầu: "đọc README rồi cài giúp theo hướng dẫn cho máy tôi".
 
-### Ch?y app
+### Chạy app
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\run_app.py
@@ -110,9 +110,9 @@ python3 -m venv .venv
 ./.venv/bin/python scripts/run_app.py
 ```
 
-M? `http://127.0.0.1:8765`.
+Mở `http://127.0.0.1:8765`.
 
-### Ghi ch?
-- L?n ch?y STT ??u ti?n c? th? t? t?i model `large-v3` (~3.1 GB).
-- N?u ch?a c? Ollama, app v?n ch?y ???c ? ch? ?? **kh?ng AI** (nh?p form th? c?ng + xu?t Word nh?p).
-- ??u ra l? `*_draft.docx` (B?N NH?P), c?n ng??i r? so?t tr??c khi d?ng ch?nh th?c.
+### Ghi chú
+- Lần chạy STT đầu tiên có thể tự tải model `large-v3` (~3.1 GB).
+- Nếu chưa có Ollama, app vẫn chạy được ở chế độ **không AI** (nhập form thủ công + xuất Word nháp).
+- Đầu ra là `*_draft.docx` (BẢN NHÁP), cần người rà soát trước khi dùng chính thức.
