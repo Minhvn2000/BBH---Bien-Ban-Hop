@@ -1,4 +1,4 @@
-# Biên bản cuộc họp từ ghi âm
+# Biên Bản Họp (BBH) — từ ghi âm
 
 Chuyển bản ghi âm cuộc họp Hội đồng quản trị (tiếng Việt) thành:
 

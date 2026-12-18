@@ -15,7 +15,7 @@ from bienban.docx_writer import build_meeting_document, save_document
 from bienban.serialization import meeting_document_from_dict
 from bienban.validation import validate_meeting_document
 
-app = FastAPI(title="Meeting Minutes Local App")
+app = FastAPI(title="Biên Bản Họp (BBH)")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 UPLOADS_DIR = PROJECT_ROOT / "uploads"

@@ -82,7 +82,7 @@ class IndexUiTests(unittest.TestCase):
         client = TestClient(app)
         res = client.get("/")
         self.assertEqual(res.status_code, 200)
-        self.assertIn("Biên bản cuộc họp", res.text)
+        self.assertIn("Biên Bản Họp (BBH)", res.text)
 
 
 class ExportDocxApiTests(unittest.TestCase):
