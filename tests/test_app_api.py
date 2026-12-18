@@ -50,6 +50,15 @@ class TranscribeJobApiTests(unittest.TestCase):
         self.assertEqual(body["raw_json"], "transcripts/meeting.raw.json")
 
 
+class SummarizeApiTests(unittest.TestCase):
+    def test_summarize_returns_503_when_no_ollama(self) -> None:
+        client = TestClient(app)
+        with patch("app.main.check_ollama", return_value=(False, [])):
+            res = client.post("/api/summarize", json={"model": "qwen2.5:7b", "transcript_text": "hello"})
+        self.assertEqual(res.status_code, 503)
+        self.assertIn("Ollama", res.json()["detail"])
+
+
 class TranscriptApiTests(unittest.TestCase):
     def test_save_reviewed_writes_separate_file_and_keeps_raw(self) -> None:
         client = TestClient(app)

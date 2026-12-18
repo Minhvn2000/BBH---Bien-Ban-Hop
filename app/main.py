@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
+from app import ollama_client
 from app.jobs import JobManager
 
 app = FastAPI(title="Meeting Minutes Local App")
@@ -20,8 +21,8 @@ job_manager = JobManager()
 
 
 def check_ollama() -> tuple[bool, list[str]]:
-    """Return (available, model_names). Real check added in Task 4."""
-    return False, []
+    """Return (available, model_names)."""
+    return ollama_client.check_ollama()
 
 
 @app.get("/api/health")
@@ -81,6 +82,43 @@ def get_transcript(path: str) -> dict[str, object]:
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Không tìm thấy transcript.")
     return json.loads(target.read_text(encoding="utf-8"))
+
+
+@app.post("/api/summarize")
+def summarize(payload: dict[str, object]) -> dict[str, object]:
+    ok, _models = check_ollama()
+    if not ok:
+        raise HTTPException(status_code=503, detail="Ollama chưa sẵn sàng. Hãy cài/chạy Ollama hoặc dùng chế độ không AI.")
+    model = str(payload.get("model") or "").strip()
+    transcript_text = str(payload.get("transcript_text") or "").strip()
+    if not model:
+        raise HTTPException(status_code=400, detail="Thiếu model Ollama.")
+    if not transcript_text:
+        raise HTTPException(status_code=400, detail="Thiếu transcript_text.")
+
+    prompt = (
+        "Bạn là trợ lý lập biên bản họp HĐQT tiếng Việt. "
+        "Chỉ trích xuất thông tin có trong transcript. Không bịa tên, chức vụ, số liệu, quyết định, biểu quyết. "
+        "Nếu thiếu thì dùng [CẦN XÁC MINH]. Trả về DUY NHẤT JSON hợp lệ với các khóa: "
+        "meeting_title, meeting_date, location, start_time, end_time, "
+        "participants (list[{name,title,role}]), agenda (list[string]), "
+        "discussion (string), conclusions (list[{content,owner,deadline}]), "
+        "assignments (list[{task,owner,deadline}]), needs_review (list[string]).\n\n"
+        "TRANSCRIPT:\n" + transcript_text[:120000]
+    )
+    try:
+        raw = ollama_client.generate(model=model, prompt=prompt)
+    except ConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    draft: dict[str, object]
+    try:
+        draft = json.loads(raw)
+    except Exception:
+        draft = {"raw_text": raw, "parse_error": "Model không trả về JSON hợp lệ. Cần người rà soát/điền thủ công."}
+    return {"draft": draft}
 
 
 @app.post("/api/transcript/reviewed")
