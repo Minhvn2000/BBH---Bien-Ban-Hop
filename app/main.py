@@ -9,6 +9,9 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from app import ollama_client
 from app.jobs import JobManager
+from bienban.docx_writer import build_meeting_document, save_document
+from bienban.serialization import meeting_document_from_dict
+from bienban.validation import validate_meeting_document
 
 app = FastAPI(title="Meeting Minutes Local App")
 
@@ -82,6 +85,29 @@ def get_transcript(path: str) -> dict[str, object]:
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Không tìm thấy transcript.")
     return json.loads(target.read_text(encoding="utf-8"))
+
+
+@app.post("/api/export-docx")
+def export_docx(payload: dict[str, object]) -> dict[str, object]:
+    filename = _safe_name(str(payload.get("filename") or "bien_ban"))
+    stem = Path(filename).stem
+    if not stem or stem in {".", ".."}:
+        raise HTTPException(status_code=400, detail="Tên file không hợp lệ.")
+    doc_payload = payload.get("document")
+    if not isinstance(doc_payload, dict):
+        raise HTTPException(status_code=400, detail="Thiếu dữ liệu biên bản (document).")
+
+    document = meeting_document_from_dict(doc_payload)
+    warnings = validate_meeting_document(document)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = _safe_under(OUTPUT_DIR, f"{stem}_draft.docx")
+    built = build_meeting_document(document)
+    save_document(built, output_path)
+    try:
+        saved = str(output_path.relative_to(PROJECT_ROOT)).replace("\\", "/")
+    except ValueError:
+        saved = str(output_path)
+    return {"saved": saved, "warnings": warnings}
 
 
 @app.post("/api/summarize")

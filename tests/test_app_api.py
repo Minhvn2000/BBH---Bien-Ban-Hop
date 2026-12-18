@@ -59,6 +59,45 @@ class SummarizeApiTests(unittest.TestCase):
         self.assertIn("Ollama", res.json()["detail"])
 
 
+class ExportDocxApiTests(unittest.TestCase):
+    def test_export_docx_creates_draft_file(self) -> None:
+        client = TestClient(app)
+        payload = {
+            "company_name": "Công ty ABC",
+            "meeting_date": "07/12/2026",
+            "doc_number": "01/BB-HDQT",
+            "location": "Hà Nội",
+            "chair": {"name": "Chủ trì", "title": "CT"},
+            "secretary": {"name": "Thư ký", "title": "TK"},
+            "attendees": [{"name": "Chủ trì"}, {"name": "Thư ký"}],
+            "sections": [{"heading": "Thảo luận", "paragraphs": ["Nội dung"]}],
+            "conclusions": [],
+            "tasks": [],
+            "needs_verification": ["Cần xác minh X"],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            with patch("app.main.OUTPUT_DIR", out):
+                res = client.post("/api/export-docx", json={"filename": "bien_ban", "document": payload})
+            self.assertEqual(res.status_code, 200)
+            body = res.json()
+            self.assertTrue(body["saved"].endswith("_draft.docx"))
+            self.assertTrue((out / "bien_ban_draft.docx").exists())
+            self.assertIsInstance(body["warnings"], list)
+
+    def test_export_docx_sanitizes_filename(self) -> None:
+        client = TestClient(app)
+        payload = {"company_name": "A", "meeting_date": "01/01/2026"}
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            with patch("app.main.OUTPUT_DIR", out):
+                res = client.post("/api/export-docx", json={"filename": "../../evil", "document": payload})
+            self.assertEqual(res.status_code, 200)
+            saved = Path(res.json()["saved"])
+            self.assertEqual(saved.name, "evil_draft.docx")
+            self.assertTrue((out / "evil_draft.docx").exists())
+
+
 class TranscriptApiTests(unittest.TestCase):
     def test_save_reviewed_writes_separate_file_and_keeps_raw(self) -> None:
         client = TestClient(app)
