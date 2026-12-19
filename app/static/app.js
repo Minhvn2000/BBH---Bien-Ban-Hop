@@ -173,9 +173,13 @@ function parsePipeLines(text, keys) {
   });
 }
 
+function parseNames(text) {
+  return (text || "").split(";").map(s => s.trim()).filter(Boolean);
+}
+
 function buildDocumentPayload() {
-  const participants = parsePipeLines($("participants").value, ["name","title","role"]);
-  const attendees = participants.filter(p => p.name).map(p => ({ name: p.name, title: p.title || "", role_note: p.role || "" }));
+  const participants = parsePipeLines($("participants").value, ["name","title","role","attendance_mode"]);
+  const attendees = participants.filter(p => p.name).map(p => ({ name: p.name, title: p.title || "", role_note: p.role || "", attendance_mode: p.attendance_mode || "" }));
   const chair = attendees.find(a => /chủ trì|chu tri/i.test(a.role_note)) || attendees[0] || null;
   const secretary = attendees.find(a => /thư ký|thu ky/i.test(a.role_note)) || attendees[1] || null;
   const conclusions = parsePipeLines($("conclusions").value, ["content","owner","deadline"]).filter(x => x.content).map(x => ({
@@ -185,12 +189,31 @@ function buildDocumentPayload() {
   const tasks = parsePipeLines($("assignments").value, ["task","owner","deadline"]).filter(x => x.task).map(x => ({
     task: x.task, assignee: x.owner || null, deadline: x.deadline || null, basis: "", timestamp: ""
   }));
+  const absent_members = parsePipeLines($("absent_members").value, ["name","title","reason","authorized_to","authorization_note"]).filter(x => x.name).map(x => ({
+    name: x.name, title: x.title || "", reason: x.reason || "", authorized_to: x.authorized_to || "", authorization_note: x.authorization_note || ""
+  }));
+  const votes = parsePipeLines($("votes").value, ["title","for","against","abstain","approval_ratio","evidence","passed"]).filter(x => x.title).map(x => {
+    const passedRaw = (x.passed || "").toLowerCase();
+    const passed = passedRaw.includes("thông qua") && !passedRaw.includes("không") ? true : (passedRaw.includes("không") ? false : null);
+    return {
+      title: x.title,
+      members_for: parseNames(x.for),
+      members_against: parseNames(x.against),
+      members_abstain: parseNames(x.abstain),
+      passed,
+      approval_ratio: x.approval_ratio || "",
+      evidence: parseNames(x.evidence),
+      note: ""
+    };
+  });
   const agenda = parseLines($("agenda").value);
   const needs = parseLines($("needs_review").value);
   const title = $("meeting_title").value.trim();
   const sections = [];
   if (agenda.length) sections.push({ heading: "Chương trình / Nội dung", paragraphs: agenda });
   sections.push({ heading: title ? `Diễn biến thảo luận (${title})` : "Diễn biến thảo luận", paragraphs: parseLines($("discussion").value).length ? parseLines($("discussion").value) : ["[CẦN XÁC MINH: nội dung thảo luận]"] });
+  const totalMembersRaw = $("total_members").value.trim();
+  const totalMembers = totalMembersRaw && !Number.isNaN(Number(totalMembersRaw)) ? Number(totalMembersRaw) : null;
 
   return {
     company_name: $("company_name").value.trim(),
@@ -199,13 +222,23 @@ function buildDocumentPayload() {
     location: $("location").value.trim(),
     meeting_date: $("meeting_date").value.trim(),
     start_time: $("start_time").value.trim(),
-    chair: chair ? { name: chair.name, title: chair.title || "", role_note: chair.role_note || "" } : null,
-    secretary: secretary ? { name: secretary.name, title: secretary.title || "", role_note: secretary.role_note || "" } : null,
-    attendees: attendees.map(a => ({ name: a.name, title: a.title || "", role_note: a.role_note || "" })),
+    end_time: $("end_time").value.trim(),
+    chair: chair ? { name: chair.name, title: chair.title || "", role_note: chair.role_note || "", attendance_mode: chair.attendance_mode || "" } : null,
+    secretary: secretary ? { name: secretary.name, title: secretary.title || "", role_note: secretary.role_note || "", attendance_mode: secretary.attendance_mode || "" } : null,
+    attendees: attendees.map(a => ({ name: a.name, title: a.title || "", role_note: a.role_note || "", attendance_mode: a.attendance_mode || "" })),
     sections,
     conclusions,
     tasks,
-    needs_verification: needs
+    needs_verification: needs,
+    total_members: totalMembers,
+    meeting_call: $("meeting_call").value.trim(),
+    attendance_mode: $("attendance_mode").value.trim(),
+    absent_members,
+    votes,
+    retention_location: $("retention_location").value.trim(),
+    bilingual_note: $("bilingual_note").value.trim(),
+    signature_refusal_note: $("signature_refusal_note").value.trim(),
+    status: "draft"
   };
 }
 

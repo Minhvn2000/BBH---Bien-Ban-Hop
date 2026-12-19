@@ -3,7 +3,7 @@
 import unittest
 
 from bienban.roster import BOARD_MEETING_2026_12_07 as ROSTER
-from bienban.schema import Attendee, ConclusionItem, MeetingDocument, Section, TaskRow
+from bienban.schema import AbsentMember, Attendee, ConclusionItem, MeetingDocument, Section, TaskRow, VoteRecord
 from bienban.validation import validate_meeting_document
 
 
@@ -64,6 +64,33 @@ class TestRosterCrossCheck(unittest.TestCase):
     def test_name_only_difference_in_diacritics_is_accepted(self):
         doc = MeetingDocument(**{**complete_document().__dict__, "attendees": (Attendee("luu thi thuy trang"),)})
         self.assertEqual(validate_meeting_document(doc, ROSTER), [])
+
+
+class TestDieu158EvidenceChecks(unittest.TestCase):
+    def test_absent_member_missing_reason_is_flagged(self):
+        doc = complete_document()
+        doc = MeetingDocument(**{**doc.__dict__, "absent_members": (AbsentMember("Nguyễn Văn A"),)})
+        errors = validate_meeting_document(doc, ROSTER)
+        self.assertTrue(any("vắng" in e.lower() and "lý do" in e.lower() for e in errors))
+
+    def test_vote_name_count_mismatch_is_flagged(self):
+        doc = complete_document()
+        doc = MeetingDocument(**{**doc.__dict__, "votes": (VoteRecord("Nội dung 1", members_for=("A", "B"), approved_count=1, evidence=("phiếu",)),)})
+        errors = validate_meeting_document(doc, ROSTER)
+        self.assertTrue(any("không khớp" in e.lower() for e in errors))
+
+    def test_reviewed_status_requires_reviewer_and_no_needs_verification(self):
+        doc = complete_document()
+        doc = MeetingDocument(**{**doc.__dict__, "status": "reviewed", "needs_verification": ("còn thiếu",)})
+        errors = validate_meeting_document(doc, ROSTER)
+        self.assertTrue(any("reviewed/final" in e for e in errors))
+        self.assertTrue(any("người rà soát" in e.lower() for e in errors))
+
+    def test_signature_refusal_note_forces_manual_review_warning(self):
+        doc = complete_document()
+        doc = MeetingDocument(**{**doc.__dict__, "signature_refusal_note": "Chủ tọa từ chối ký"})
+        errors = validate_meeting_document(doc, ROSTER)
+        self.assertTrue(any("kiểm tra thủ công" in e.lower() for e in errors))
 
 
 class TestStructuralChecks(unittest.TestCase):

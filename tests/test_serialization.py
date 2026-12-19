@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from bienban.schema import Attendee, ConclusionItem, MeetingDocument, Section, TaskRow
+from bienban.schema import AbsentMember, Attendee, ConclusionItem, MeetingDocument, Section, TaskRow, VoteRecord
 from bienban.serialization import meeting_document_from_dict, meeting_document_to_dict
 
 
@@ -46,6 +46,48 @@ class TestRoundTrip(unittest.TestCase):
         restored = meeting_document_from_dict(meeting_document_to_dict(doc))
         self.assertIsNone(restored.chair)
         self.assertIsNone(restored.secretary)
+
+
+class TestRoundTripNewFields(unittest.TestCase):
+    def test_new_dieu_158_fields_round_trip(self):
+        doc = MeetingDocument(
+            company_name="Cty",
+            meeting_date="07/12/2026",
+            end_time="11:00",
+            total_members=5,
+            meeting_call="lần 1",
+            second_call_deadline="",
+            attendance_mode="Trực tiếp",
+            absent_members=(AbsentMember("Nguyễn Văn A", "Thành viên HĐQT", "Bận công tác", "Trần B", "Có văn bản ủy quyền"),),
+            votes=(VoteRecord(
+                title="Thông qua kế hoạch",
+                members_for=("A", "B"),
+                members_against=("C",),
+                members_abstain=(),
+                passed=True,
+                approved_count=2,
+                rejected_count=1,
+                abstain_count=0,
+                approval_ratio="2/3",
+                evidence=("phiếu biểu quyết",),
+                note="",
+            ),),
+            retention_location="Trụ sở chính",
+            bilingual_note="Bản tiếng Việt là bản chính",
+            signature_refusal_note="",
+            status="draft",
+            reviewer="",
+            reviewed_at="",
+        )
+        restored = meeting_document_from_dict(meeting_document_to_dict(doc))
+        self.assertEqual(restored, doc)
+
+    def test_old_json_without_new_fields_loads(self):
+        doc = meeting_document_from_dict({"company_name": "Cty", "meeting_date": "01/01/2026"})
+        self.assertEqual(doc.status, "draft")
+        self.assertIsNone(doc.total_members)
+        self.assertEqual(doc.absent_members, ())
+        self.assertEqual(doc.votes, ())
 
 
 class TestDefaults(unittest.TestCase):

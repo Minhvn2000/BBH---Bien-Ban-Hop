@@ -117,7 +117,8 @@ def _add_title(doc) -> None:
     _paragraph(doc, TITLE, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, size=14, space_before=12, space_after=6)
 
 
-def _add_status_label(doc, status: str) -> None:
+def _add_status_label(doc, data: MeetingDocument) -> None:
+    status = (data.status or "draft").strip().lower()
     if status == "draft":
         _paragraph(
             doc,
@@ -128,16 +129,51 @@ def _add_status_label(doc, status: str) -> None:
             space_before=0,
             space_after=6,
         )
+    elif status == "reviewed":
+        reviewer = data.reviewer.strip() or "[CẦN XÁC MINH: người rà soát]"
+        reviewed_at = data.reviewed_at.strip() or "[CẦN XÁC MINH: thời điểm rà soát]"
+        _paragraph(
+            doc,
+            f"ĐÃ RÀ SOÁT, CHỜ PHÊ DUYỆT — Người rà soát: {reviewer} — Thời điểm: {reviewed_at}",
+            bold=True,
+            align=WD_ALIGN_PARAGRAPH.CENTER,
+            size=11,
+            space_before=0,
+            space_after=6,
+        )
+    elif status == "final":
+        reviewer = data.reviewer.strip() or "[CẦN XÁC MINH: người phê duyệt]"
+        reviewed_at = data.reviewed_at.strip() or "[CẦN XÁC MINH: ngày phê duyệt]"
+        _paragraph(
+            doc,
+            f"BẢN CHÍNH THỨC — Người phê duyệt: {reviewer} — Ngày: {reviewed_at}",
+            bold=True,
+            align=WD_ALIGN_PARAGRAPH.CENTER,
+            size=11,
+            space_before=0,
+            space_after=6,
+        )
 
 
 def _add_meta(doc, data: MeetingDocument) -> None:
     time_line = "Thời gian: "
     if data.start_time.strip():
-        time_line += f"{data.start_time.strip()} "
+        time_line += data.start_time.strip()
+        if data.end_time.strip():
+            time_line += f" - {data.end_time.strip()}"
+        time_line += " "
     time_line += _formatted_date(data.meeting_date.strip()) if data.meeting_date.strip() else VERIFY.format("thời gian họp")
     _paragraph(doc, time_line, align=WD_ALIGN_PARAGRAPH.CENTER)
     place = marked(data.location, "địa điểm họp")
-    _paragraph(doc, f"Địa điểm: {place}", align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
+    _paragraph(doc, f"Địa điểm: {place}", align=WD_ALIGN_PARAGRAPH.CENTER)
+    if data.meeting_call.strip():
+        _paragraph(doc, f"Lần triệu tập: {data.meeting_call.strip()}", align=WD_ALIGN_PARAGRAPH.CENTER)
+    if data.total_members is not None:
+        _paragraph(doc, f"Tổng số thành viên HĐQT: {data.total_members}", align=WD_ALIGN_PARAGRAPH.CENTER)
+    if data.attendance_mode.strip():
+        _paragraph(doc, f"Hình thức/cách thức tham dự: {data.attendance_mode.strip()}", align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
+    else:
+        _paragraph(doc, "", space_after=0)
 
 
 def _attendee_line(attendee: Attendee, index: int) -> str:
@@ -156,7 +192,22 @@ def _add_attendees(doc, data: MeetingDocument) -> None:
     if data.secretary is not None:
         _paragraph(doc, f"Thư ký: {_attendee_line(data.secretary, 1)[3:]}")
     for index, attendee in enumerate(data.attendees, start=1):
-        _paragraph(doc, _attendee_line(attendee, index))
+        line = _attendee_line(attendee, index)
+        if attendee.attendance_mode.strip():
+            line += f" [Cách thức: {attendee.attendance_mode.strip()}]"
+        _paragraph(doc, line)
+    if data.absent_members:
+        _paragraph(doc, "Thành viên vắng mặt:", bold=True, space_before=3)
+        for index, member in enumerate(data.absent_members, start=1):
+            parts = [f"{index}. {member.name or VERIFY.format('tên thành viên vắng')}"]
+            if member.title:
+                parts.append(f"- {member.title}")
+            reason = member.reason.strip() or VERIFY.format("lý do vắng mặt")
+            parts.append(f"(Lý do: {reason})")
+            if member.authorized_to.strip():
+                auth = member.authorization_note.strip() or VERIFY.format("căn cứ/chấp thuận ủy quyền")
+                parts.append(f"[Ủy quyền cho: {member.authorized_to.strip()}; {auth}]")
+            _paragraph(doc, " ".join(parts))
 
 
 def _add_discussion(doc, data: MeetingDocument) -> None:
@@ -215,6 +266,42 @@ def _add_tasks(doc, data: MeetingDocument) -> None:
             cells[-1].paragraphs[0].add_run(f" ({task.timestamp})")
 
 
+def _add_votes(doc, data: MeetingDocument) -> None:
+    if not data.votes:
+        return
+    _paragraph(doc, "V. BIỂU QUYẾT (NẾU CÓ)", bold=True, space_before=6, space_after=3)
+    for index, vote in enumerate(data.votes, start=1):
+        title = vote.title.strip() or VERIFY.format("nội dung biểu quyết")
+        _paragraph(doc, f"{index}. {title}", bold=True, space_before=3)
+        _paragraph(doc, f"- Tán thành ({len(vote.members_for)}): {', '.join(vote.members_for) if vote.members_for else VERIFY.format('danh sách thành viên tán thành')}")
+        _paragraph(doc, f"- Không tán thành ({len(vote.members_against)}): {', '.join(vote.members_against) if vote.members_against else VERIFY.format('danh sách thành viên không tán thành / hoặc xác nhận không có')}")
+        _paragraph(doc, f"- Không ý kiến ({len(vote.members_abstain)}): {', '.join(vote.members_abstain) if vote.members_abstain else VERIFY.format('danh sách thành viên không ý kiến / hoặc xác nhận không có')}")
+        ratio = vote.approval_ratio.strip() or VERIFY.format("tỷ lệ thông qua")
+        passed = "Thông qua" if vote.passed is True else ("Không thông qua" if vote.passed is False else VERIFY.format("kết quả thông qua"))
+        _paragraph(doc, f"- Kết quả: {passed}; Tỷ lệ: {ratio}")
+        if vote.evidence:
+            _paragraph(doc, f"- Bằng chứng: {', '.join(vote.evidence)}")
+        else:
+            _paragraph(doc, f"- Bằng chứng: {VERIFY.format('phiếu biểu quyết/biên bản kiểm phiếu/nguồn xác nhận')}")
+        if vote.note.strip():
+            _paragraph(doc, f"- Ghi chú: {vote.note.strip()}")
+
+
+def _add_record_notes(doc, data: MeetingDocument) -> None:
+    notes = []
+    if data.retention_location.strip():
+        notes.append(f"Nơi lưu giữ biên bản/tài liệu: {data.retention_location.strip()}")
+    if data.bilingual_note.strip():
+        notes.append(f"Biên bản/song ngữ: {data.bilingual_note.strip()}")
+    if data.signature_refusal_note.strip():
+        notes.append(f"Ghi nhận chữ ký: {data.signature_refusal_note.strip()} (CẦN KIỂM TRA THỦ CÔNG, không tự kết luận hiệu lực)")
+    if not notes:
+        return
+    _paragraph(doc, "GHI CHÚ LƯU TRỮ / HIỆU LỰC", bold=True, space_before=6, space_after=3)
+    for note in notes:
+        _paragraph(doc, f"- {note}")
+
+
 def _add_verification_notes(doc, data: MeetingDocument) -> None:
     notes = [note.strip() for note in data.needs_verification if note.strip()]
     if not notes:
@@ -256,12 +343,14 @@ def build_meeting_document(data: MeetingDocument, fmt: DocFormat | None = None, 
 
     _add_header(document, data, doc_format)
     _add_title(document)
-    _add_status_label(document, status)
+    _add_status_label(document, data)
     _add_meta(document, data)
     _add_attendees(document, data)
     _add_discussion(document, data)
     _add_conclusions(document, data)
     _add_tasks(document, data)
+    _add_votes(document, data)
+    _add_record_notes(document, data)
     _add_verification_notes(document, data)
     _add_signatures(document, data)
     return document

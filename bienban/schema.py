@@ -96,6 +96,7 @@ class Attendee:
     name: str
     title: str = ""
     role_note: str = ""
+    attendance_mode: str = ""  # trực tiếp / trực tuyến / ủy quyền / khác (nếu có)
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,34 @@ class TaskRow:
 
 
 @dataclass(frozen=True)
+class AbsentMember:
+    """Thành viên vắng mặt / không tham dự (chỉ ghi khi có dữ liệu)."""
+
+    name: str
+    title: str = ""
+    reason: str = ""
+    authorized_to: str = ""  # tên người được ủy quyền (nếu có)
+    authorization_note: str = ""  # căn cứ/chấp thuận ủy quyền (nếu có)
+
+
+@dataclass(frozen=True)
+class VoteRecord:
+    """Kết quả biểu quyết theo tên (Điều 158). Số phiếu chỉ là dẫn xuất."""
+
+    title: str
+    members_for: tuple[str, ...] = ()
+    members_against: tuple[str, ...] = ()
+    members_abstain: tuple[str, ...] = ()
+    passed: bool | None = None
+    approved_count: int | None = None
+    rejected_count: int | None = None
+    abstain_count: int | None = None
+    approval_ratio: str = ""  # tỷ lệ nếu có (vd 3/4)
+    evidence: tuple[str, ...] = ()
+    note: str = ""
+
+
+@dataclass(frozen=True)
 class MeetingDocument:
     """Toàn bộ dữ liệu để dựng file DOCX biên bản."""
 
@@ -135,6 +164,7 @@ class MeetingDocument:
     location: str = ""
     meeting_date: str = ""
     start_time: str = ""
+    end_time: str = ""
     chair: Attendee | None = None
     secretary: Attendee | None = None
     attendees: tuple[Attendee, ...] = ()
@@ -142,6 +172,20 @@ class MeetingDocument:
     conclusions: tuple[ConclusionItem, ...] = ()
     tasks: tuple[TaskRow, ...] = ()
     needs_verification: tuple[str, ...] = ()
+    # Điều 158 / bằng chứng (chỉ lưu khi có dữ liệu)
+    total_members: int | None = None
+    meeting_call: str = ""  # lần 1 / lần 2 (nếu có)
+    second_call_deadline: str = ""  # chỉ dùng khi liên quan triệu tập lần 2
+    attendance_mode: str = ""
+    absent_members: tuple[AbsentMember, ...] = ()
+    votes: tuple[VoteRecord, ...] = ()
+    retention_location: str = ""
+    bilingual_note: str = ""
+    signature_refusal_note: str = ""
+    # metadata trạng thái (hệ thống không tự gán final)
+    status: str = "draft"
+    reviewer: str = ""
+    reviewed_at: str = ""
 
     def with_tasks(self, tasks: list[TaskRow]) -> "MeetingDocument":
         return replace(self, tasks=tuple(tasks))

@@ -106,6 +106,8 @@ def export_docx(payload: dict[str, object]) -> dict[str, object]:
     if not isinstance(doc_payload, dict):
         raise HTTPException(status_code=400, detail="Thiếu dữ liệu biên bản (document).")
 
+    doc_payload = dict(doc_payload)
+    doc_payload["status"] = "draft"  # app không có luồng phê duyệt; luôn xuất bản nháp
     document = meeting_document_from_dict(doc_payload)
     warnings = validate_meeting_document(document)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

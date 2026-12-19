@@ -57,9 +57,16 @@
         <label>Đơn vị/Công ty <input id="company_name" /></label>
         <label>Số biên bản <input id="doc_number" /></label>
         <label>Tên file xuất <input id="export_name" value="bien_ban_hop" /></label>
+        <label>Tổng số thành viên HĐQT <input id="total_members" placeholder="vd: 5" /></label>
+        <label>Lần triệu tập <input id="meeting_call" placeholder="lần 1 / lần 2" /></label>
+        <label>Hình thức tham dự (chung) <input id="attendance_mode" placeholder="Trực tiếp / Trực tuyến / Kết hợp" /></label>
+        <label>Nơi lưu trữ biên bản <input id="retention_location" placeholder="Trụ sở chính..." /></label>
       </div>
-      <label>Thành phần tham dự (mỗi dòng: Tên | Chức danh | Vai trò)
-        <textarea id="participants" rows="4" placeholder="Nguyễn Văn A | Chủ tịch HĐQT | Chủ trì"></textarea>
+      <label>Thành phần tham dự (mỗi dòng: Tên | Chức danh | Vai trò | Cách thức tham dự)
+        <textarea id="participants" rows="4" placeholder="Nguyễn Văn A | Chủ tịch HĐQT | Chủ trì | Trực tiếp"></textarea>
+      </label>
+      <label>Vắng mặt (mỗi dòng: Tên | Chức danh | Lý do | Ủy quyền cho | Căn cứ ủy quyền)
+        <textarea id="absent_members" rows="3" placeholder="Nguyễn Văn B | Thành viên HĐQT | Công tác | Trần C | Văn bản ủy quyền ngày..."></textarea>
       </label>
       <label>Chương trình / Nội dung chính
         <textarea id="agenda" rows="3"></textarea>
@@ -72,6 +79,15 @@
       </label>
       <label>Nhiệm vụ / Phân công (mỗi dòng: Nhiệm vụ | Người phụ trách | Hạn)
         <textarea id="assignments" rows="4"></textarea>
+      </label>
+      <label>Biểu quyết (mỗi dòng: Nội dung | Tán thành (tên cách nhau ;) | Không tán thành | Không ý kiến | Tỷ lệ | Bằng chứng | Kết quả Thông qua/Không)
+        <textarea id="votes" rows="3" placeholder="Thông qua kế hoạch... | A;B | C |  | 2/3 | Phiếu biểu quyết | Thông qua"></textarea>
+      </label>
+      <label>Ghi chú song ngữ (nếu có)
+        <textarea id="bilingual_note" rows="2"></textarea>
+      </label>
+      <label>Ghi nhận từ chối ký (nếu có - sẽ chuyển kiểm tra thủ công)
+        <textarea id="signature_refusal_note" rows="2"></textarea>
       </label>
       <label>Cần rà soát / [CẦN XÁC MINH]
         <textarea id="needs_review" rows="3"></textarea>

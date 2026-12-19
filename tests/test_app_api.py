@@ -136,6 +136,35 @@ class ExportDocxApiTests(unittest.TestCase):
             texts = [p.text.upper() for p in doc.paragraphs]
             self.assertTrue(any("BẢN NHÁP" in t or "BAN NHAP" in t for t in texts))
 
+    def test_export_forces_draft_status(self) -> None:
+        client = TestClient(app)
+        payload = {
+            "company_name": "A",
+            "meeting_date": "01/01/2026",
+            "doc_number": "01",
+            "location": "HN",
+            "chair": {"name": "A"},
+            "secretary": {"name": "B"},
+            "attendees": [{"name": "A"}],
+            "sections": [{"heading": "H", "paragraphs": ["x"]}],
+            "conclusions": [],
+            "tasks": [],
+            "needs_verification": [],
+            "status": "final",
+            "reviewer": "X",
+            "reviewed_at": "today",
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            with patch("app.main.OUTPUT_DIR", out):
+                res = client.post("/api/export-docx", json={"filename": "bb", "document": payload})
+            self.assertEqual(res.status_code, 200)
+            from docx import Document
+            doc = Document(out / "bb_draft.docx")
+            texts = [p.text.upper() for p in doc.paragraphs]
+            self.assertTrue(any("BẢN NHÁP" in t or "BAN NHAP" in t for t in texts))
+            self.assertFalse(any("BẢN CHÍNH THỨC" in t for t in texts))
+
     def test_export_docx_sanitizes_filename(self) -> None:
         client = TestClient(app)
         payload = {"company_name": "A", "meeting_date": "01/01/2026"}

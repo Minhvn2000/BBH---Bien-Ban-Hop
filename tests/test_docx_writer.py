@@ -133,6 +133,46 @@ class TestMissingInformation(unittest.TestCase):
         self.assertIn("[CẦN XÁC MINH", table.rows[1].cells[3].text)
 
 
+class TestDieu158Fields(unittest.TestCase):
+    def test_renders_absent_members_and_votes(self):
+        doc = MeetingDocument(
+            company_name="Công ty ABC",
+            doc_number="01/BB",
+            location="HN",
+            meeting_date="07/12/2026",
+            chair=Attendee("A", "CT"),
+            secretary=Attendee("B", "TK"),
+            attendees=[Attendee("A", "CT", attendance_mode="Trực tiếp")],
+            absent_members=(__import__("bienban.schema", fromlist=["AbsentMember"]).AbsentMember("C", "TV", "Bận công tác"),),
+            sections=[Section("ND", ["x"])],
+            votes=(__import__("bienban.schema", fromlist=["VoteRecord"]).VoteRecord(
+                title="Thông qua A",
+                members_for=("A",),
+                members_against=(),
+                members_abstain=(),
+                passed=True,
+                approval_ratio="1/1",
+                evidence=("Phiếu biểu quyết",),
+            ),),
+            retention_location="Trụ sở chính",
+        )
+        text = all_text(build_meeting_document(doc))
+        self.assertIn("Thành viên vắng mặt", text)
+        self.assertIn("C", text)
+        self.assertIn("BIỂU QUYẾT", text)
+        self.assertIn("Thông qua A", text)
+        self.assertIn("Phiếu biểu quyết", text)
+        self.assertIn("Trụ sở chính", text)
+
+    def test_status_reviewed_label(self):
+        doc = sample_document()
+        from dataclasses import replace
+        doc = replace(doc, status="reviewed", reviewer="Nguyễn Văn A", reviewed_at="19/12/2026")
+        text = all_text(build_meeting_document(doc))
+        self.assertIn("ĐÃ RÀ SOÁT", text)
+        self.assertIn("Nguyễn Văn A", text)
+
+
 class TestSaveDocument(unittest.TestCase):
     def test_saves_and_reopens_valid_docx(self):
         with tempfile.TemporaryDirectory() as tmp:
