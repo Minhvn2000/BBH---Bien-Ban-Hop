@@ -1,6 +1,8 @@
 # Implementation Plan: Đóng gói BBH cho Windows (PyInstaller one-folder)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+>
+> **Trạng thái (25/12/2026):** đã triển khai xong trên Windows; 151 test OK; `dist/BBH/BBH.exe` build + `--selftest` + smoke server/job/STT frozen OK. Chưa push/CI run.
 
 **Goal:** Tạo `BBH-windows.zip` chứa `BBH/BBH.exe` chạy local (UI + STT qua tiến trình con) trên Windows, không cần cài Python; giữ data người dùng ngoài thư mục cài và không nhúng ffmpeg/model.
 
@@ -53,7 +55,7 @@
 - Produces `app.paths`: `APP_NAME = "BBH"`, `is_frozen() -> bool`, `project_root() -> Path`, `resource_root() -> Path`, `user_data_root(platform_name=None, env=None, home=None) -> Path`, `data_root() -> Path`, `static_dir() -> Path`.
 - `app.main` module vars: `PROJECT_ROOT` (data root), `UPLOADS_DIR`, `TRANSCRIPTS_DIR`, `OUTPUT_DIR`, `STATIC_DIR`.
 
-- [ ] **Step 1: Viết test fail cho paths** (`tests/test_paths.py`)
+- [x] **Step 1: Viết test fail cho paths** (`tests/test_paths.py`)
 
 ```python
 class TestPaths(unittest.TestCase):
@@ -79,12 +81,12 @@ class TestPaths(unittest.TestCase):
             self.assertEqual(paths.static_dir(), Path(td) / "app" / "static")
 ```
 
-- [ ] **Step 2: Chạy test để thấy fail**
+- [x] **Step 2: Chạy test để thấy fail**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_paths -v`
 Expected: FAIL/ERROR (`app.paths` chưa có).
 
-- [ ] **Step 3: Cài `app/paths.py` và nối `app/main.py`**
+- [x] **Step 3: Cài `app/paths.py` và nối `app/main.py`**
 
 ```python
 APP_NAME = "BBH"
@@ -108,12 +110,12 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 STATIC_DIR = paths.static_dir()
 ```
 
-- [ ] **Step 4: Chạy test paths + API**
+- [x] **Step 4: Chạy test paths + API**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_paths tests.test_app_api -v`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add app/paths.py app/main.py tests/test_paths.py
@@ -130,7 +132,7 @@ git commit -m "feat(paths): tach duong dan dev va ban dong goi"
 - Produces `app.jobs.build_transcribe_command(audio_path: Path, model: str, output_dir: Path, project_root: Path, *, frozen: bool | None = None, executable: str | None = None) -> list[str]`.
 - `JobManager.start_transcribe(...)` dùng helper này; khi frozen gọi `[BBH.exe, "--transcribe", audio, "--model", model, "--output-dir", output_dir]`.
 
-- [ ] **Step 1: Viết test fail cho command**
+- [x] **Step 1: Viết test fail cho command**
 
 ```python
 def test_frozen_uses_exe_transcribe_mode(self):
@@ -144,22 +146,22 @@ def test_dev_uses_python_and_script(self):
     self.assertEqual(cmd[-6:], [str(Path("uploads") / "a.m4a"), "--model", "large-v3", "--output-dir", "transcripts"])
 ```
 
-- [ ] **Step 2: Chạy test để thấy fail**
+- [x] **Step 2: Chạy test để thấy fail**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_jobs -v`
 Expected: FAIL (`build_transcribe_command` chưa có).
 
-- [ ] **Step 3: Cài helper + dùng trong `start_transcribe`**
+- [x] **Step 3: Cài helper + dùng trong `start_transcribe`**
 
 - `frozen is None` → `bool(getattr(sys, "frozen", False))`; `executable or sys.executable`.
 - Trong `start_transcribe`: tạo `project_root.mkdir(parents=True, exist_ok=True)` trước khi `Popen` (frozen data root có thể chưa tồn tại), thay list `cmd` thủ công bằng `build_transcribe_command(...)`.
 
-- [ ] **Step 4: Chạy test jobs + API**
+- [x] **Step 4: Chạy test jobs + API**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_jobs tests.test_app_api -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add app/jobs.py tests/test_jobs.py
@@ -178,7 +180,7 @@ git commit -m "feat(jobs): goi BBH.exe --transcribe khi da dong goi"
 - `run_selftest(static_dir: Path | None = None, data_dir: Path | None = None, importer=importlib.import_module) -> int`.
 - `main(["--transcribe", ...])` → `scripts.transcribe.main(argv[1:])`; `main(["--selftest"])` → `run_selftest()`; `--no-browser`, `--port`.
 
-- [ ] **Step 1: Viết test fail** (`tests/test_desktop.py`)
+- [x] **Step 1: Viết test fail** (`tests/test_desktop.py`)
 
 ```python
 class TestDesktop(unittest.TestCase):
@@ -209,23 +211,23 @@ class TestDesktop(unittest.TestCase):
         # thiếu app.js; assert rc==1 và output nêu file thiếu
 ```
 
-- [ ] **Step 2: Chạy test để thấy fail**
+- [x] **Step 2: Chạy test để thấy fail**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_desktop -v`
 Expected: FAIL/ERROR (`app.desktop` chưa có).
 
-- [ ] **Step 3: Cài `app/desktop.py`, `packaging/entry.py`, `scripts/__init__.py`**
+- [x] **Step 3: Cài `app/desktop.py`, `packaging/entry.py`, `scripts/__init__.py`**
 
 - `desktop.py`: `_configure_stdio()` UTF-8 an toàn; `find_available_port` bind thử `(host, preferred)` rồi `(host, 0)` nếu bận; `run_server` gọi `uvicorn.run(app, host="127.0.0.1", port=selected, log_level="info")`, thread nền mở browser sau khi `/api/health` trả 200 (tối đa ~30s); `run_selftest` kiểm tra import `fastapi`, `uvicorn`, `faster_whisper`, `docx`, `app.main`, 3 file UI, ghi/xoá file thử trong data dir; in `BBH selftest: OK` hoặc danh sách lỗi.
 - `packaging/entry.py`: thêm repo root vào `sys.path` nếu chạy trực tiếp; `multiprocessing.freeze_support(); raise SystemExit(main())`.
 - `scripts/__init__.py`: docstring ngắn.
 
-- [ ] **Step 4: Chạy test desktop**
+- [x] **Step 4: Chạy test desktop**
 
 Run: `.\.venv\Scripts\python.exe -m unittest tests.test_desktop -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add app/desktop.py packaging/entry.py scripts/__init__.py tests/test_desktop.py
@@ -239,7 +241,7 @@ git commit -m "feat(desktop): them launcher local, selftest va entry dong goi"
 - Modify: `.gitignore`
 - Test: `tests/` (toàn bộ) + chạy `dist/BBH/BBH.exe --selftest` + smoke server/STT.
 
-- [ ] **Step 1: Thêm deps & ignore**
+- [x] **Step 1: Thêm deps & ignore**
 
 `requirements-dev.txt`:
 
@@ -256,18 +258,18 @@ Cài (đã được duyệt):
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
-- [ ] **Step 2: Viết `packaging/BBH.spec`**
+- [x] **Step 2: Viết `packaging/BBH.spec`**
 
 - `ROOT` từ `SPECPATH`; `Analysis([packaging/entry.py], pathex=[ROOT], datas=[(app/static, app/static)] + collect_all/package datas, binaries, hiddenimports=[..., "scripts.transcribe"])`.
 - Gom `faster_whisper`, `ctranslate2`, `onnxruntime`, `av`, `tokenizers`, `huggingface_hub` bằng `collect_all`; thêm `copy_metadata` nếu thiếu metadata runtime.
 - `EXE(..., name="BBH", console=True, exclude_binaries=True)` + `COLLECT(..., name="BBH")`.
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean packaging\BBH.spec`
 Expected: tạo `dist\BBH\BBH.exe` và `dist\BBH\_internal`.
 
-- [ ] **Step 4: Kiểm tra gói**
+- [x] **Step 4: Kiểm tra gói**
 
 ```powershell
 .\dist\BBH\BBH.exe --selftest
@@ -279,7 +281,7 @@ Test-Path dist\BBH\_internal\faster_whisper\assets\silero_vad_v6.onnx
 
 Smoke server: chạy `dist\BBH\BBH.exe --no-browser --port <cổng>` nền, gọi `/api/health`, `/`, `/static/app.js`, rồi dừng tiến trình. Smoke STT (nếu model base/medium đã có cache local): chạy `dist\BBH\BBH.exe --transcribe output\clips\...wav --model base --output-dir output\exp\frozen_smoke`; kiểm tra có `.raw.json`, không tải model mới.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add requirements-dev.txt packaging/BBH.spec .gitignore
@@ -292,21 +294,21 @@ git commit -m "build: cau hinh PyInstaller one-folder cho BBH"
 - Create: `.github/workflows/build-windows.yml`
 - Modify: `README.md`
 
-- [ ] **Step 1: Viết workflow**
+- [x] **Step 1: Viết workflow**
 
 - Trigger `workflow_dispatch` + `push` nhánh `main` theo path code/build.
 - `windows-latest`, Python 3.11, cache pip.
 - Steps: checkout → setup-python → `pip install -r requirements-dev.txt` → `python -m unittest discover -s tests -t . -v` → `python -m PyInstaller --noconfirm --clean packaging/BBH.spec` → `.\dist\BBH\BBH.exe --selftest` (kiểm tra `$LASTEXITCODE`) → `Compress-Archive -Path dist\BBH -DestinationPath dist\BBH-windows.zip -Force` → `actions/upload-artifact@v4` tên `BBH-windows`, path `dist/BBH-windows.zip`, `if-no-files-found: error`.
 
-- [ ] **Step 2: Cập nhật README**
+- [x] **Step 2: Cập nhật README**
 
 Thêm mục đầu “Bản đóng gói sẵn cho Windows (BBH.exe)”: tải artifact từ Actions, giải nén cả thư mục `BBH`, chạy `BBH.exe`, giữ cửa sổ console; tự mở `http://127.0.0.1:8765` (bận thì cổng khác); cần `ffmpeg` trong PATH; lần STT đầu tải model ~3.1GB; dữ liệu ở `%LOCALAPPDATA%\BBH`; cảnh báo SmartScreen do exe chưa ký số; `--selftest`, `--no-browser`, `--port`; cách build lại bằng PyInstaller; macOS chưa có bản đóng gói trong đợt này; ghi chú license PyInstaller (build-time, bootloader exception) và không nhúng ffmpeg/model. Giữ phần cài từ nguồn cho dev.
 
-- [ ] **Step 3: Kiểm tra cú pháp YAML + đọc lại README UTF-8**
+- [x] **Step 3: Kiểm tra cú pháp YAML + đọc lại README UTF-8**
 
 Run: `.\.venv\Scripts\python.exe -c "import yaml"` chỉ nếu PyYAML có sẵn; nếu không, đọc trực tiếp file và kiểm tra bằng mắt. Kiểm tra `README.md` không mojibake.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add .github/workflows/build-windows.yml README.md
@@ -315,7 +317,7 @@ git commit -m "ci: them workflow build Windows va huong dan tai BBH"
 
 ### Task 6: Kiểm tra cuối
 
-- [ ] Chạy toàn bộ test: `.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v` → tất cả PASS.
-- [ ] Chạy lại `dist\BBH\BBH.exe --selftest` sau thay đổi cuối (nếu có sửa code thì build lại trước).
-- [ ] `git status --short` sạch; không có audio/transcript/docx/zip/build lọt vào git; `dist/`, `build/` bị ignore.
-- [ ] Chưa push nếu chủ dự án chưa yêu cầu; báo rõ commit local + cách push để CI chạy.
+- [x] Chạy toàn bộ test: `.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v` → tất cả PASS.
+- [x] Chạy lại `dist\BBH\BBH.exe --selftest` sau thay đổi cuối (nếu có sửa code thì build lại trước).
+- [x] `git status --short` sạch; không có audio/transcript/docx/zip/build lọt vào git; `dist/`, `build/` bị ignore.
+- [x] Chưa push nếu chủ dự án chưa yêu cầu; báo rõ commit local + cách push để CI chạy.
