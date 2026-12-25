@@ -43,9 +43,13 @@ transcripts_sample/
 # Tài liệu nội bộ (nếu tách riêng)
 docs/internal/
 
-# Sản phẩm bàn giao
+# Sản phẩm bán giao
 *.docx
 *.doc
+
+# PyInstaller (không commit bản build)
+build/
+dist/
 
 # Tạm
 *.log
