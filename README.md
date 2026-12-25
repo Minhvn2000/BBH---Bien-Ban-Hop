@@ -9,15 +9,17 @@ Cuộc họp 07/12/2026, 4 thành viên (xem `bienban/roster.py`).
 
 ## Dùng ngay trên Windows (bản đóng gói `BBH.exe`)
 
-Không cần cài Python. Bản đóng gói **nhẹ**: không kèm `ffmpeg`/`ffprobe`, không kèm model STT; dữ liệu họp vẫn xử lý local.
+Không cần cài Python. Bản đóng gói **nhẹ**: không kèm CLI `ffmpeg.exe`/`ffprobe.exe`, không kèm model STT; dữ liệu họp vẫn xử lý local.
+
+> **Lưu ý giấy phép `[CẦN XÁC MINH]`:** gói **có** phân phối lại thư viện FFmpeg đi kèm PyAV (`av.libs`, gồm codec như `libx264`/`libx265`) dù không có CLI `ffmpeg`/`ffprobe`. Chưa xác minh đủ nghĩa vụ giấy phép để phát hành ra ngoài đơn vị; chỉ dùng nội bộ để thử nghiệm cho tới khi chốt. Chi tiết & phương án: `docs/third_party_licenses.md` (bản trong gói: `_internal/third_party_licenses.md`).
 
 ### Tải và chạy
 
-1. Vào GitHub Actions → workflow **Build Windows app (BBH.exe)** → chọn lần chạy mới nhất → tải artifact `BBH-windows` (file `BBH-windows.zip`).
+1. Vào GitHub Actions → workflow **Build Windows app (BBH.exe)** → chọn lần chạy mới nhất → tải artifact `BBH-windows` (GitHub đóng gói sẵn thành file `BBH-windows.zip`).
    - Link: `https://github.com/Minhvn2000/BBH---Bien-Ban-Hop/actions/workflows/build-windows.yml`
    - Artifact chỉ có sau khi workflow chạy thành công (push lên `main` hoặc bấm **Run workflow**).
-2. Giải nén **cả thư mục** `BBH` (gồm `BBH.exe` và thư mục `_internal`), không kéo riêng file `.exe` ra ngoài.
-3. Cài `ffmpeg` (cần cả `ffmpeg` và `ffprobe`), thêm vào `PATH`, kiểm tra bằng `ffmpeg -version`.
+2. Giải nén **toàn bộ** file trong zip vào một thư mục riêng, ví dụ `BBH`, sao cho `BBH.exe` nằm cạnh thư mục `_internal`; không kéo riêng file `.exe` ra ngoài.
+3. Cài `ffmpeg` (cần cả `ffmpeg` và `ffprobe`), thêm vào `PATH`, kiểm tra bằng `ffmpeg -version` và `ffprobe -version`.
 4. Nháy đúp `BBH\BBH.exe`. Cửa sổ console hiện địa chỉ local và tự mở trình duyệt (mặc định `http://127.0.0.1:8765`; nếu cổng bận app tự chọn cổng trống khác). **Giữ cửa sổ console mở** trong lúc dùng; đóng cửa sổ để thoát app.
 5. Lần chạy STT đầu tiên sẽ tải model `large-v3` (~3,1 GB) về cache máy; sau đó chạy local. Audio/transcript/biên bản **không được upload**.
 6. (Tùy chọn) Bước AI tóm tắt cần cài Ollama và `ollama pull <model>`; không cài vẫn dùng được chế độ **không AI** (điền form thủ công + xuất DOCX).
@@ -31,15 +33,16 @@ Không cần cài Python. Bản đóng gói **nhẹ**: không kèm `ffmpeg`/`ffp
 - Bản chạy dev (từ mã nguồn) vẫn dùng `uploads/`, `transcripts/`, `output/` trong thư mục repo như trước.
 - DOCX xuất ra luôn là **BẢN NHÁP - KHÔNG DÙNG CHÍNH THỨC**, cần người phụ trách rà soát trước khi dùng.
 - Có thể sao chép thư mục `BBH` sang chỗ khác; dữ liệu người dùng nằm ở `%LOCALAPPDATA%\BBH\`, không nằm trong thư mục cài đặt.
+- Tránh mở nhiều cửa sổ `BBH.exe` cùng lúc (chưa có khóa single-instance) để không ghi đè file dùng chung.
 
 ### Kiểm tra nhanh & tùy chọn
 
 ```powershell
-.\BBH\BBH.exe --selftest                 # kiểm tra import, file giao diện, quyền ghi dữ liệu
+.\BBH\BBH.exe --selftest                 # import runtime + asset VAD + DOCX mẫu + UI + quyền ghi dữ liệu
 .\BBH\BBH.exe --no-browser --port 8765   # không tự mở trình duyệt / chọn cổng
 ```
 
-Kết quả mong đợi của `--selftest`: `BBH selftest: OK` (exit code 0). App chỉ bind `127.0.0.1`, không phải server công khai.
+Kết quả mong đợi của `--selftest`: `BBH selftest: OK` (exit code 0). Lệnh này kiểm import (`faster_whisper`, `onnxruntime`, `docx`, ...), asset VAD `silero_vad_v6.onnx`, tạo được DOCX từ mẫu mặc định, file giao diện và quyền ghi dữ liệu. Nếu thiếu `ffmpeg`/`ffprobe`, selftest vẫn `OK` nhưng in **CẢNH BÁO** (STT sẽ không chạy cho tới khi cài đủ). App chỉ bind `127.0.0.1`, không phải server công khai.
 
 ### Lưu ý SmartScreen / bảo mật
 
@@ -49,19 +52,20 @@ Kết quả mong đợi của `--selftest`: `BBH selftest: OK` (exit code 0). Ap
 
 ### Build lại bản Windows từ mã nguồn (dev)
 
-Yêu cầu Python 3.11 và `ffmpeg` trong `PATH`:
+Yêu cầu Python 3.11 và `ffmpeg`/`ffprobe` trong `PATH`. Các phiên bản dependency đã kiểm chứng được pin trong `constraints.txt` (được `requirements.txt` dẫn tự động, dùng chung local/CI):
 
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m PyInstaller --noconfirm --clean packaging\BBH.spec
 .\dist\BBH\BBH.exe --selftest
-Compress-Archive -Path dist\BBH -DestinationPath dist\BBH-windows.zip -Force
+python packaging\smoke_bundle.py dist\BBH\BBH.exe
+Compress-Archive -Path dist\BBH\* -DestinationPath dist\BBH-windows.zip -Force
 ```
 
-Hoặc đẩy code lên `main` / chạy tay workflow **Build Windows app (BBH.exe)**; artifact tên `BBH-windows` (lưu 14 ngày).
+Hoặc đẩy code lên `main` / chạy tay workflow **Build Windows app (BBH.exe)**; artifact tên `BBH-windows` (lưu 14 ngày). CI chạy unittest, `--selftest` và smoke test đóng gói (dispatch `--transcribe` thiếu file, server local + `/api/health` + UI + `/static/app.js`, xuất thử DOCX nháp). CI **không** tải model/chạy STT thật để tránh phụ thuộc mạng lớn; STT với audio thật được kiểm tra thủ công/local.
 
 - `pyinstaller` chỉ là dependency lúc build (GPL-2.0-or-later kèm Bootloader Exception; không phải dependency runtime của app).
-- Gói không phân phối lại `ffmpeg`/`ffprobe` hay model weights.
+- Gói không có CLI `ffmpeg`/`ffprobe` hay model weights, nhưng **có** phân phối lại thư viện FFmpeg/codec qua PyAV (`av.libs`) — trạng thái giấy phép `[CẦN XÁC MINH]` trước khi phát hành ra ngoài đơn vị; xem `docs/third_party_licenses.md`.
 
 ## Quyết định của chủ dự án (14/12/2026)
 
@@ -109,7 +113,7 @@ Lưu ý: `large-v3` chạy chậm hơn `medium` (~1,3–1,7× thời gian thực
 ## Lệnh
 
 ```powershell
-# test (151 test; đã xác nhận OK ngày 25/12/2026)
+# test (157 test; đã xác nhận OK ngày 25/12/2026)
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 
 # Stage 2: transcribe (local, không upload)

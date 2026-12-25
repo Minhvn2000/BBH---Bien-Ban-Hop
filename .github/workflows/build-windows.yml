@@ -10,8 +10,10 @@ on:
       - "scripts/**"
       - "packaging/**"
       - "tests/**"
+      - "docs/third_party_licenses.md"
       - "requirements.txt"
       - "requirements-dev.txt"
+      - "constraints.txt"
       - ".github/workflows/build-windows.yml"
 
 permissions:
@@ -33,6 +35,7 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            constraints.txt
 
       - name: Install dependencies
         run: |
@@ -45,22 +48,22 @@ jobs:
       - name: Build BBH.exe (one-folder)
         run: python -m PyInstaller --noconfirm --clean packaging/BBH.spec
 
-      - name: Smoke test packaged app
+      - name: Selftest packaged app
         shell: pwsh
         run: |
           .\dist\BBH\BBH.exe --selftest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Create zip
+      - name: Smoke test packaged server and DOCX export
         shell: pwsh
         run: |
-          Compress-Archive -Path dist\BBH -DestinationPath dist\BBH-windows.zip -Force
-          Get-Item dist\BBH-windows.zip | Select-Object Name, Length
+          python packaging\smoke_bundle.py dist\BBH\BBH.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: BBH-windows
-          path: dist/BBH-windows.zip
+          path: dist/BBH
           if-no-files-found: error
           retention-days: 14

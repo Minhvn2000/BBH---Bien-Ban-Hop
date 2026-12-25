@@ -1,8 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller one-folder cho BBH (Biên Bản Họp).
 
-Bản nhẹ: chỉ gói code + Python deps. Không nhúng ffmpeg/ffprobe, không nhúng
-model STT. PyInstaller dùng lúc build (GPL-2.0-or-later + Bootloader Exception).
+Bản nhẹ: chỉ gói code + Python deps. Không nhúng CLI ffmpeg/ffprobe, không
+nhúng model STT. LƯU Ý: wheel PyAV (``av``) có sẵn thư viện FFmpeg
+(``av.libs``, kể cả codec GPL như libx264/libx265) nên gói có phân phối lại
+các thư viện đó — xem ``docs/third_party_licenses.md`` (chưa xác minh đủ
+nghĩa vụ giấy phép trước khi phát hành ra ngoài đơn vị).
+PyInstaller dùng lúc build (GPL-2.0-or-later + Bootloader Exception).
 """
 
 from pathlib import Path
@@ -11,12 +15,17 @@ from PyInstaller.utils.hooks import collect_all, copy_metadata
 
 ROOT = Path(SPECPATH).resolve().parent
 
-datas = [(str(ROOT / "app" / "static"), "app/static")]
+datas = [
+    (str(ROOT / "app" / "static"), "app/static"),
+    (str(ROOT / "docs" / "third_party_licenses.md"), "."),
+]
 binaries = []
 hiddenimports = ["scripts.transcribe"]
 
 # Các gói có phần native/asset riêng hoặc import động — gom đủ để BBH.exe
 # chạy được cả app lẫn tiến trình con `--transcribe`.
+# `av` mang theo av.libs (FFmpeg shared libraries + codecs); không thể loại bỏ
+# nếu vẫn dùng faster-whisper/PyAV — xem docs/third_party_licenses.md.
 for distribution, package in (
     ("faster-whisper", "faster_whisper"),
     ("ctranslate2", "ctranslate2"),

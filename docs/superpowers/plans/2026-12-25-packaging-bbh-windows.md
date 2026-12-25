@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 >
-> **Trạng thái (25/12/2026):** đã triển khai xong trên Windows; 151 test OK; `dist/BBH/BBH.exe` build + `--selftest` + smoke server/job/STT frozen OK. Chưa push/CI run.
+> **Trạng thái (25/12/2026):** đã triển khai xong trên Windows; đã xử lý vòng rà soát cuối (pin `constraints.txt`, selftest kiểm VAD/DOCX/onnxruntime, smoke test đóng gói, artifact không zip lồng, bắt lỗi cổng/uvicorn, cảnh báo ffmpeg, ghi rõ giới hạn giấy phép FFmpeg libs qua PyAV). Chưa push/CI run.
 
-**Goal:** Tạo `BBH-windows.zip` chứa `BBH/BBH.exe` chạy local (UI + STT qua tiến trình con) trên Windows, không cần cài Python; giữ data người dùng ngoài thư mục cài và không nhúng ffmpeg/model.
+**Goal:** Tạo artifact Windows chứa `BBH/BBH.exe` (one-folder) chạy local (UI + STT qua tiến trình con), không cần cài Python; giữ data người dùng ngoài thư mục cài; không nhúng CLI ffmpeg/ffprobe hay model (lưu ý: wheel PyAV vẫn kèm FFmpeg shared libs — xem spec/`docs/third_party_licenses.md`).
 
 **Architecture:** Thêm `app/paths.py` phân biệt dev/frozen; `app/jobs.py` gọi `BBH.exe --transcribe` khi frozen; `app/desktop.py` + `packaging/entry.py` làm entry mở app/selftest/transcribe; `packaging/BBH.spec` gom static + native deps; GitHub Actions build artifact.
 
@@ -15,8 +15,8 @@
 ## Global Constraints
 
 - Local-only: app bind `127.0.0.1`; không upload dữ liệu; không commit dữ liệu thật.
-- Không nhúng `ffmpeg`/`ffprobe` hoặc model weights vào gói.
-- Dependency mới duy nhất: `pyinstaller>=6.0` trong `requirements-dev.txt` (đã được duyệt); workflow GitHub Actions đã được duyệt.
+- Không nhúng CLI `ffmpeg`/`ffprobe` hoặc model weights vào gói; ghi rõ gói có thư viện FFmpeg qua PyAV (`av.libs`) và trạng thái giấy phép `[CẦN XÁC MINH]`.
+- Dependency mới duy nhất: `pyinstaller>=6.0` trong `requirements-dev.txt` (đã được duyệt); workflow GitHub Actions đã được duyệt. Phiên bản pin trong `constraints.txt`.
 - Bản dev giữ nguyên hành vi (data trong repo root); bản frozen ghi vào thư mục dữ liệu người dùng.
 - Xuất DOCX vẫn luôn `draft`; không tự gán người nói; raw transcript bất biến.
 - Test hiện có (127) phải tiếp tục pass; test mới dùng unittest, không cần dependency test mới.
@@ -27,8 +27,8 @@
 - **Frozen STT command:** `build_transcribe_command` trong frozen không nhắc tới `scripts/transcribe.py` hay Python; `BBH.exe --transcribe ...` dispatch đúng tham số và mã thoát; tiến trình con ghi log/raw như cũ.
 - **Selftest thực chất:** phải import được `faster_whisper` + `app.main`, thấy đủ 3 file static và ghi thử được vào data dir; thiếu bất kỳ mục nào → exit 1, không chỉ in OK.
 - **Server local:** chỉ bind `127.0.0.1`; cổng bận thì fallback cổng trống; `--no-browser` không mở trình duyệt.
-- **Đóng gói đủ native assets:** `_internal/app/static`, `faster_whisper/assets/silero_vad_v6.onnx`, DLL/pyd của ctranslate2/onnxruntime/av/tokenizers; không có ffmpeg/model trong gói.
-- **Không rò dữ liệu:** `build/`, `dist/`, zip, output thử nghiệm đều gitignored; `git status` trước commit không có audio/transcript/docx thật.
+- **Đóng gói đủ native assets:** `_internal/app/static`, `faster_whisper/assets/silero_vad_v6.onnx`, DLL/pyd của ctranslate2/onnxruntime/av/tokenizers; không có CLI ffmpeg/model trong gói (nhưng có `av.libs` — xem ghi chú giấy phép).
+- **Không rò dữ liệu:** `build/`, `dist/`, zip, `*.reviewed.json`, output thử nghiệm đều gitignored; `git status` trước commit không có audio/transcript/docx thật.
 
 ---
 
@@ -302,7 +302,7 @@ git commit -m "build: cau hinh PyInstaller one-folder cho BBH"
 
 - [x] **Step 2: Cập nhật README**
 
-Thêm mục đầu “Bản đóng gói sẵn cho Windows (BBH.exe)”: tải artifact từ Actions, giải nén cả thư mục `BBH`, chạy `BBH.exe`, giữ cửa sổ console; tự mở `http://127.0.0.1:8765` (bận thì cổng khác); cần `ffmpeg` trong PATH; lần STT đầu tải model ~3.1GB; dữ liệu ở `%LOCALAPPDATA%\BBH`; cảnh báo SmartScreen do exe chưa ký số; `--selftest`, `--no-browser`, `--port`; cách build lại bằng PyInstaller; macOS chưa có bản đóng gói trong đợt này; ghi chú license PyInstaller (build-time, bootloader exception) và không nhúng ffmpeg/model. Giữ phần cài từ nguồn cho dev.
+Thêm mục đầu “Bản đóng gói sẵn cho Windows (BBH.exe)”: tải artifact từ Actions, giải nén cả thư mục `BBH`, chạy `BBH.exe`, giữ cửa sổ console; tự mở `http://127.0.0.1:8765` (bận thì cổng khác); cần `ffmpeg` trong PATH; lần STT đầu tải model ~3.1GB; dữ liệu ở `%LOCALAPPDATA%\BBH`; cảnh báo SmartScreen do exe chưa ký số; `--selftest`, `--no-browser`, `--port`; cách build lại bằng PyInstaller; macOS chưa có bản đóng gói trong đợt này; ghi chú license PyInstaller (build-time, bootloader exception), không nhúng CLI ffmpeg/model nhưng nêu rõ thư viện FFmpeg qua PyAV (`[CẦN XÁC MINH]`). Giữ phần cài từ nguồn cho dev.
 
 - [x] **Step 3: Kiểm tra cú pháp YAML + đọc lại README UTF-8**
 
