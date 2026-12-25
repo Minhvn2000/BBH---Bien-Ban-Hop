@@ -23,6 +23,39 @@ class Job:
         return text[-max_chars:]
 
 
+def build_transcribe_command(
+    audio_path: Path,
+    model: str,
+    output_dir: Path,
+    project_root: Path,
+    *,
+    frozen: bool | None = None,
+    executable: str | None = None,
+) -> list[str]:
+    """Lệnh gọi STT local: script khi dev, ``BBH.exe --transcribe`` khi đã đóng gói."""
+    use_frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+    exe = executable or sys.executable
+    if use_frozen:
+        return [
+            exe,
+            "--transcribe",
+            str(audio_path),
+            "--model",
+            model,
+            "--output-dir",
+            str(output_dir),
+        ]
+    return [
+        exe,
+        str(Path(project_root) / "scripts" / "transcribe.py"),
+        str(audio_path),
+        "--model",
+        model,
+        "--output-dir",
+        str(output_dir),
+    ]
+
+
 class JobManager:
     def __init__(self) -> None:
         self._jobs: dict[str, Job] = {}
@@ -45,19 +78,12 @@ class JobManager:
             raise RuntimeError("Đang có phiên nhận dạng chạy.")
 
         output_dir.mkdir(parents=True, exist_ok=True)
+        project_root.mkdir(parents=True, exist_ok=True)
         job_id = uuid.uuid4().hex
         log_path = output_dir / f"_job_{job_id}.log"
         stem = audio_path.stem
         raw_json = output_dir / f"{stem}.raw.json"
-        cmd = [
-            sys.executable,
-            str(project_root / "scripts" / "transcribe.py"),
-            str(audio_path),
-            "--model",
-            model,
-            "--output-dir",
-            str(output_dir),
-        ]
+        cmd = build_transcribe_command(audio_path, model, output_dir, project_root)
         log_file = log_path.open("w", encoding="utf-8")
         try:
             process = subprocess.Popen(cmd, cwd=str(project_root), stdout=log_file, stderr=subprocess.STDOUT, text=True)
