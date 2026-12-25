@@ -135,8 +135,10 @@ def summarize(payload: dict[str, object]) -> dict[str, object]:
 
     prompt = (
         "Bạn là trợ lý lập biên bản họp HĐQT tiếng Việt. "
-        "Chỉ trích xuất thông tin có trong transcript. Không bịa tên, chức vụ, số liệu, quyết định, biểu quyết. "
-        "Nếu thiếu thì dùng [CẦN XÁC MINH]. Trả về DUY NHẤT JSON hợp lệ với các khóa: "
+        "Chỉ trích xuất thông tin có nguyên văn trong transcript; tuyệt đối không bịa tên, chức vụ, số liệu, quyết định, biểu quyết. "
+        "Nếu thiếu hoặc không chắc thì dùng \"[CẦN XÁC MINH]\". "
+        "Với participants: chỉ điền tên/chức danh xuất hiện rõ trong transcript; không tự đặt tên giả, nếu không có thì trả về []. "
+        "Trả về DUY NHẤT một đối tượng JSON hợp lệ (không bọc markdown, không giải thích thêm) với các khóa: "
         "meeting_title, meeting_date, location, start_time, end_time, "
         "participants (list[{name,title,role}]), agenda (list[string]), "
         "discussion (string), conclusions (list[{content,owner,deadline}]), "
@@ -150,11 +152,17 @@ def summarize(payload: dict[str, object]) -> dict[str, object]:
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    draft: dict[str, object]
-    try:
-        draft = json.loads(raw)
-    except Exception:
-        draft = {"raw_text": raw, "parse_error": "Model không trả về JSON hợp lệ. Cần người rà soát/điền thủ công."}
+    draft = ollama_client.parse_json_object(raw)
+    if draft is None:
+        return {
+            "draft": {
+                "raw_text": raw,
+                "parse_error": (
+                    "AI trả về không đúng định dạng JSON hợp lệ. Nội dung thô được đưa vào ô "
+                    "Diễn biến thảo luận để tham khảo; hãy điền thủ công hoặc thử lại với model khác."
+                ),
+            }
+        }
     return {"draft": draft}
 
 

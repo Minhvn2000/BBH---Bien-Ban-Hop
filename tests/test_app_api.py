@@ -76,6 +76,33 @@ class SummarizeApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 503)
         self.assertIn("Ollama", res.json()["detail"])
 
+    def test_summarize_accepts_json_wrapped_in_markdown_fence(self) -> None:
+        client = TestClient(app)
+        fenced = '```json\n{"meeting_title": "Họp HĐQT", "participants": [], "needs_review": ["x"]}\n```'
+        with patch("app.main.check_ollama", return_value=(True, ["qwen2.5:7b-instruct"])), patch(
+            "app.main.ollama_client.generate", return_value=fenced
+        ):
+            res = client.post(
+                "/api/summarize",
+                json={"model": "qwen2.5:7b-instruct", "transcript_text": "[00:00:00.0-00:00:01.0] Không xác định: xin chào"},
+            )
+        self.assertEqual(res.status_code, 200)
+        draft = res.json()["draft"]
+        self.assertEqual(draft["meeting_title"], "Họp HĐQT")
+        self.assertNotIn("parse_error", draft)
+
+    def test_summarize_invalid_json_returns_clear_parse_error(self) -> None:
+        client = TestClient(app)
+        with patch("app.main.check_ollama", return_value=(True, ["qwen2.5:7b-instruct"])), patch(
+            "app.main.ollama_client.generate", return_value="Xin lỗi, tôi không thể trả lời."
+        ):
+            res = client.post("/api/summarize", json={"model": "qwen2.5:7b-instruct", "transcript_text": "x"})
+        self.assertEqual(res.status_code, 200)
+        draft = res.json()["draft"]
+        self.assertEqual(draft["raw_text"], "Xin lỗi, tôi không thể trả lời.")
+        self.assertIn("JSON", draft["parse_error"])
+        self.assertIn("Diễn biến thảo luận", draft["parse_error"])
+
 
 class IndexUiTests(unittest.TestCase):
     def test_index_serves_html(self) -> None:
@@ -83,6 +110,14 @@ class IndexUiTests(unittest.TestCase):
         res = client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn("Biên Bản Họp (BBH)", res.text)
+
+    def test_index_uses_model_dropdown_and_clear_ai_draft_label(self) -> None:
+        client = TestClient(app)
+        res = client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('<select id="ollamaModel"></select>', res.text)
+        self.assertIn("AI điền nháp biểu mẫu", res.text)
+        self.assertNotIn("AI tóm tắt nháp", res.text)
 
 
 class ExportDocxApiTests(unittest.TestCase):

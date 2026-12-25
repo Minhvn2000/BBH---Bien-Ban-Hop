@@ -6,7 +6,8 @@ h1 { margin-bottom: 4px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 label { display: block; margin: 8px 0; font-size: 14px; }
 input, textarea, button { font: inherit; }
-input, textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; border-radius: 4px; }
+input, textarea, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; border-radius: 4px; }
+select { font: inherit; min-width: 260px; padding: 6px 8px; }
 button { padding: 8px 12px; cursor: pointer; }
 .status { padding: 8px; background: #f2f2f2; border-radius: 4px; margin: 8px 0; white-space: pre-wrap; }
 .muted { color: #555; }

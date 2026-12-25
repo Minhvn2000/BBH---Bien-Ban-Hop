@@ -42,12 +42,16 @@
     </section>
 
     <section class="card">
-      <h2>3) AI tóm tắt nháp (tùy chọn) / Điền biên bản</h2>
+      <h2>3) Điền biên bản — AI điền nháp (tùy chọn)</h2>
+      <p class="muted small">Bấm nút bên dưới để AI local (Ollama) đọc transcript và điền sẵn các ô thành <strong>bản nháp</strong>. Đây chỉ là gợi ý ban đầu: bạn bắt buộc rà soát, sửa hoặc tự điền tay; không có Ollama vẫn điền thủ công và xuất Word bình thường.</p>
       <div class="row">
-        <label>Model Ollama <input id="ollamaModel" placeholder="vd: qwen2.5:7b" /></label>
-        <button id="btnSummarize" type="button">AI tóm tắt nháp</button>
-        <span id="aiMode" class="muted small"></span>
+        <label>Model Ollama (chọn từ danh sách máy đang có)
+          <select id="ollamaModel"></select>
+        </label>
+        <button id="btnRefreshModels" type="button">Tải lại danh sách model</button>
+        <button id="btnSummarize" type="button">AI điền nháp biểu mẫu</button>
       </div>
+      <div id="aiMode" class="muted small"></div>
       <div class="grid">
         <label>Tên cuộc họp <input id="meeting_title" /></label>
         <label>Ngày họp <input id="meeting_date" placeholder="DD/MM/YYYY" /></label>

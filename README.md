@@ -22,7 +22,7 @@ Không cần cài Python. Bản đóng gói **nhẹ**: không kèm CLI `ffmpeg.e
 3. Cài `ffmpeg` (cần cả `ffmpeg` và `ffprobe`), thêm vào `PATH`, kiểm tra bằng `ffmpeg -version` và `ffprobe -version`.
 4. Nháy đúp `BBH\BBH.exe`. Cửa sổ console hiện địa chỉ local và tự mở trình duyệt (mặc định `http://127.0.0.1:8765`; nếu cổng bận app tự chọn cổng trống khác). **Giữ cửa sổ console mở** trong lúc dùng; đóng cửa sổ để thoát app.
 5. Lần chạy STT đầu tiên sẽ tải model `large-v3` (~3,1 GB) về cache máy; sau đó chạy local. Audio/transcript/biên bản **không được upload**.
-6. (Tùy chọn) Bước AI tóm tắt cần cài Ollama và `ollama pull <model>`; không cài vẫn dùng được chế độ **không AI** (điền form thủ công + xuất DOCX).
+6. (Tùy chọn) Bước **AI điền nháp biểu mẫu** cần cài Ollama và `ollama pull <model>`; app tự lấy danh sách model đang có trên máy để bạn chọn trong ô thả xuống (không cần gõ/copy tên model). Không cài vẫn dùng được chế độ **không AI** (điền form thủ công + xuất DOCX). Kết quả AI chỉ là **bản nháp** để bạn rà soát, sửa lại.
 
 ### Dữ liệu và đầu ra
 
@@ -175,5 +175,6 @@ Mở `http://127.0.0.1:8765`.
 
 ### Ghi chú
 - Lần chạy STT đầu tiên có thể tự tải model `large-v3` (~3.1 GB).
-- Nếu chưa có Ollama, app vẫn chạy được ở chế độ **không AI** (nhập form thủ công + xuất Word nháp).
+- Nếu chưa có Ollama, app vẫn chạy được ở chế độ **không AI** (nhập form thủ công + xuất Word nháp); danh sách model ở mục 3 được app lấy tự động từ Ollama để chọn thay vì gõ tên.
+- Kết quả AI ở mục 3 ("AI điền nháp biểu mẫu") chỉ là **bản nháp** gợi ý để điền sẵn các ô; bắt buộc người rà soát, đối chiếu transcript và sửa thông tin sai/không có căn cứ trước khi xuất Word.
 - Đầu ra là `*_draft.docx` (BẢN NHÁP), cần người rà soát trước khi dùng chính thức.

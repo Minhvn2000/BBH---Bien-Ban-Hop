@@ -21,20 +21,47 @@ async function api(url, opts = {}) {
   return data;
 }
 
+function pickDefaultModel(models) {
+  const preferred = ["qwen2.5:7b-instruct", "qwen2.5:3b-instruct-q4_K_M", "qwen3:8b"];
+  return preferred.find((m) => models.includes(m)) || models.find((m) => /instruct/i.test(m)) || models[0] || "";
+}
+
+function populateModelSelect(models) {
+  const sel = $("ollamaModel");
+  const current = sel.value;
+  sel.innerHTML = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = models.length ? "— Chọn model —" : "— Chưa thấy model Ollama —";
+  sel.appendChild(placeholder);
+  models.forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  sel.disabled = models.length === 0;
+  sel.value = current && models.includes(current) ? current : pickDefaultModel(models);
+}
+
 async function loadHealth() {
   const h = await api("/api/health");
+  const models = h.ollama_models || [];
+  populateModelSelect(models);
   const parts = [
     `Hệ điều hành: ${h.platform}`,
     `ffmpeg: ${h.ffmpeg ? "OK" : "CHƯA CÓ"}`,
     `Ollama: ${h.ollama ? "OK" : "CHƯA CHẠY/CHƯA CÀI"}`,
-    `Model Ollama: ${(h.ollama_models || []).join(", ") || "(không thấy)"}`,
-    h.mode_no_ai ? "Chế độ: KHÔNG AI (vẫn dùng được nhập tay + xuất Word)" : "Chế độ: có AI tóm tắt nháp"
+    `Model Ollama: ${models.join(", ") || "(không thấy)"}`,
+    h.ollama ? "Chế độ: AI điền nháp khả dụng (bản nháp phải rà soát)" : "Chế độ: KHÔNG AI (vẫn dùng được nhập tay + xuất Word)"
   ];
   $("health").textContent = parts.join("\n");
   $("health").className = "status " + (h.ffmpeg ? "ok" : "warn");
   const btn = $("btnSummarize");
-  btn.disabled = !h.ollama;
-  $("aiMode").textContent = h.ollama ? "" : "Không có Ollama: nút AI tóm tắt bị tắt, hãy điền form thủ công.";
+  btn.disabled = !h.ollama || models.length === 0;
+  $("aiMode").textContent = h.ollama
+    ? (models.length ? "Chọn model trong danh sách rồi bấm “AI điền nháp biểu mẫu”. AI chỉ điền nháp, bạn phải rà soát trước khi xuất Word." : "Ollama chưa có model nào — hãy chạy lệnh: ollama pull qwen2.5:7b-instruct")
+    : "Không có Ollama: nút AI điền nháp bị tắt, hãy điền form thủ công.";
 }
 
 function renderSegments() {
@@ -128,36 +155,51 @@ function transcriptTextForAi() {
   }).join("\n");
 }
 
+function appendReviewNote(note) {
+  const box = $("needs_review");
+  const cur = box.value.trim();
+  if (!cur.includes(note)) box.value = cur ? `${cur}\n${note}` : note;
+}
+
 async function summarize() {
   const model = $("ollamaModel").value.trim();
-  if (!model) { alert("Nhập tên model Ollama (đã pull)."); return; }
+  if (!model) { alert("Chọn một model Ollama trong danh sách trước."); return; }
   const text = transcriptTextForAi();
-  if (!text.trim()) { alert("Chưa có transcript để tóm tắt."); return; }
-  $("aiMode").textContent = "Đang gọi Ollama local...";
-  const data = await api("/api/summarize", {
-    method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({ model, transcript_text: text })
-  });
-  const d = data.draft || {};
-  if (d.parse_error) {
-    $("aiMode").textContent = "AI trả về không phải JSON chuẩn. Cần điền thủ công. (Đã nhận raw_text)";
-    $("discussion").value = (d.raw_text || $("discussion").value || "").slice(0, 20000);
-    return;
+  if (!text.trim()) { alert("Chưa có transcript để điền. Hãy tải transcript ở mục 2 trước, hoặc tự điền form bên dưới."); return; }
+  const btn = $("btnSummarize");
+  btn.disabled = true;
+  $("aiMode").textContent = `Đang gọi Ollama local (${model})... Có thể mất 10–60 giây.`;
+  try {
+    const data = await api("/api/summarize", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ model, transcript_text: text })
+    });
+    const d = data.draft || {};
+    if (d.parse_error) {
+      $("aiMode").textContent = `${d.parse_error} Có thể thử lại hoặc chọn model khác.`;
+      const raw = (d.raw_text || "").trim();
+      if (raw) $("discussion").value = raw.slice(0, 20000);
+      appendReviewNote("AI không trả về JSON hợp lệ — nội dung thô đã được đưa vào Diễn biến thảo luận; cần tự rà soát/điền tay.");
+      return;
+    }
+    $("meeting_title").value = d.meeting_title || $("meeting_title").value;
+    $("meeting_date").value = d.meeting_date || $("meeting_date").value;
+    $("location").value = d.location || $("location").value;
+    $("start_time").value = d.start_time || $("start_time").value;
+    $("end_time").value = d.end_time || $("end_time").value;
+    if (Array.isArray(d.participants)) {
+      $("participants").value = d.participants.map(p => [p.name||"", p.title||"", p.role||""].join(" | ")).join("\n");
+    }
+    if (Array.isArray(d.agenda)) $("agenda").value = d.agenda.join("\n");
+    if (typeof d.discussion === "string") $("discussion").value = d.discussion;
+    if (Array.isArray(d.conclusions)) $("conclusions").value = d.conclusions.map(x => [x.content||"", x.owner||"", x.deadline||""].join(" | ")).join("\n");
+    if (Array.isArray(d.assignments)) $("assignments").value = d.assignments.map(x => [x.task||"", x.owner||"", x.deadline||""].join(" | ")).join("\n");
+    if (Array.isArray(d.needs_review)) $("needs_review").value = d.needs_review.join("\n");
+    appendReviewNote(`Bản nháp do AI (${model}) điền — bắt buộc rà soát, đối chiếu lại transcript; thông tin không có trong transcript phải sửa hoặc để [CẦN XÁC MINH].`);
+    $("aiMode").textContent = `Đã điền nháp bằng model ${model}. Đây là bản nháp AI — hãy kiểm tra từng ô trước khi xuất Word.`;
+  } finally {
+    btn.disabled = $("ollamaModel").disabled || !$("ollamaModel").value;
   }
-  $("meeting_title").value = d.meeting_title || $("meeting_title").value;
-  $("meeting_date").value = d.meeting_date || $("meeting_date").value;
-  $("location").value = d.location || $("location").value;
-  $("start_time").value = d.start_time || $("start_time").value;
-  $("end_time").value = d.end_time || $("end_time").value;
-  if (Array.isArray(d.participants)) {
-    $("participants").value = d.participants.map(p => [p.name||"", p.title||"", p.role||""].join(" | ")).join("\n");
-  }
-  if (Array.isArray(d.agenda)) $("agenda").value = d.agenda.join("\n");
-  if (typeof d.discussion === "string") $("discussion").value = d.discussion;
-  if (Array.isArray(d.conclusions)) $("conclusions").value = d.conclusions.map(x => [x.content||"", x.owner||"", x.deadline||""].join(" | ")).join("\n");
-  if (Array.isArray(d.assignments)) $("assignments").value = d.assignments.map(x => [x.task||"", x.owner||"", x.deadline||""].join(" | ")).join("\n");
-  if (Array.isArray(d.needs_review)) $("needs_review").value = d.needs_review.join("\n");
-  $("aiMode").textContent = "Đã có bản nháp từ AI. Hãy rà soát kỹ trước khi xuất.";
 }
 
 function parseLines(text) {
@@ -252,9 +294,10 @@ async function exportDocx() {
 }
 
 $("btnHealth").onclick = () => loadHealth().catch(e => $("health").textContent = e.message);
+$("btnRefreshModels").onclick = () => loadHealth().catch(e => $("aiMode").textContent = "Lỗi tải model: " + e.message);
 $("btnTranscribe").onclick = () => startTranscribe().catch(e => $("jobStatus").textContent = e.message);
 $("btnLoad").onclick = () => loadTranscript().catch(e => $("jobStatus").textContent = e.message);
 $("btnSaveReviewed").onclick = () => saveReviewed().catch(e => $("jobStatus").textContent = e.message);
-$("btnSummarize").onclick = () => summarize().catch(e => { $("aiMode").textContent = "Lỗi: " + e.message; });
+$("btnSummarize").onclick = () => summarize().catch(e => { $("btnSummarize").disabled = false; $("aiMode").textContent = "Lỗi: " + e.message; });
 $("btnExport").onclick = () => exportDocx().catch(e => $("exportStatus").textContent = "Lỗi: " + e.message);
 loadHealth().catch(e => $("health").textContent = e.message);
