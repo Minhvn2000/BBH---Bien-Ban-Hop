@@ -9,7 +9,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import ollama_client
+from app import ollama_client, paths
 from app.jobs import JobManager
 from bienban.docx_writer import build_meeting_document, save_document
 from bienban.serialization import meeting_document_from_dict
@@ -17,13 +17,13 @@ from bienban.validation import validate_meeting_document
 
 app = FastAPI(title="Biên Bản Họp (BBH)")
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = paths.data_root()
 UPLOADS_DIR = PROJECT_ROOT / "uploads"
 TRANSCRIPTS_DIR = PROJECT_ROOT / "transcripts"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 
 job_manager = JobManager()
-STATIC_DIR = PROJECT_ROOT / "app" / "static"
+STATIC_DIR = paths.static_dir()
 
 
 def check_ollama() -> tuple[bool, list[str]]:
