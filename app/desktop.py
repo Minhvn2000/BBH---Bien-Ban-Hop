@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import os
+import shutil
 import socket
 import sys
 import threading
@@ -29,11 +30,15 @@ REQUIRED_IMPORTS = (
     "fastapi",
     "uvicorn",
     "faster_whisper",
+    "faster_whisper.utils",
+    "onnxruntime",
     "docx",
     "app.main",
     "scripts.transcribe",
 )
 STATIC_FILES = ("index.html", "app.js", "style.css")
+VAD_ASSET_NAME = "silero_vad_v6.onnx"
+FFMPEG_TOOLS = ("ffmpeg", "ffprobe")
 
 
 def _configure_stdio() -> None:
@@ -108,7 +113,11 @@ def run_server(port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
     """Chạy uvicorn local trên 127.0.0.1; trả về mã thoát."""
     from app.main import app
 
-    selected = find_available_port(port, HOST)
+    try:
+        selected = find_available_port(port, HOST)
+    except OSError as exc:
+        print(f"LỖI: không tìm được cổng local: {exc}", file=sys.stderr)
+        return 1
     url = f"http://{HOST}:{selected}"
     print(f"BBH đang chạy tại {url} — giữ cửa sổ này mở. Nhấn Ctrl+C để dừng.")
     if open_browser:
@@ -117,6 +126,16 @@ def run_server(port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
         uvicorn.run(app, host=HOST, port=selected, log_level="info")
     except KeyboardInterrupt:
         return 0
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else 1
+        if code == 0:
+            return 0
+        print(
+            f"LỖI: server local khởi động thất bại (mã {code}). "
+            f"Có thể cổng {selected} vừa bị chiếm; hãy chạy lại BBH.",
+            file=sys.stderr,
+        )
+        return 1
     except OSError as exc:
         print(f"LỖI: không chạy được server local: {exc}", file=sys.stderr)
         return 1
@@ -127,17 +146,36 @@ def run_selftest(
     static_dir: Path | None = None,
     data_dir: Path | None = None,
     importer: Callable[[str], object] = importlib.import_module,
+    which: Callable[[str], str | None] = shutil.which,
 ) -> int:
-    """Kiểm tra import, file giao diện và quyền ghi dữ liệu của bản cài."""
+    """Kiểm tra import, asset runtime, DOCX mẫu, UI và quyền ghi dữ liệu."""
     static_path = static_dir or paths.static_dir()
     data_path = data_dir or paths.data_root()
     failures: list[str] = []
+    modules: dict[str, object] = {}
 
     for module_name in REQUIRED_IMPORTS:
         try:
-            importer(module_name)
+            modules[module_name] = importer(module_name)
         except Exception as exc:
             failures.append(f"Không import được {module_name}: {type(exc).__name__}: {exc}")
+
+    faster_whisper_utils = modules.get("faster_whisper.utils")
+    if faster_whisper_utils is not None:
+        try:
+            assets_dir = Path(faster_whisper_utils.get_assets_path())  # type: ignore[attr-defined]
+            vad_path = assets_dir / VAD_ASSET_NAME
+            if not vad_path.is_file():
+                failures.append(f"Thiếu asset VAD: {vad_path}")
+        except Exception as exc:
+            failures.append(f"Không kiểm được asset VAD: {type(exc).__name__}: {exc}")
+
+    docx_module = modules.get("docx")
+    if docx_module is not None:
+        try:
+            docx_module.Document()  # type: ignore[attr-defined]
+        except Exception as exc:
+            failures.append(f"Không tạo được DOCX từ mẫu mặc định: {type(exc).__name__}: {exc}")
 
     for name in STATIC_FILES:
         if not (static_path / name).is_file():
@@ -161,9 +199,16 @@ def run_selftest(
             print(f"- {failure}")
         return 1
 
+    missing_tools = [tool for tool in FFMPEG_TOOLS if which(tool) is None]
     print("BBH selftest: OK")
     print(f"static_dir={static_path}")
     print(f"data_dir={data_path}")
+    if missing_tools:
+        print(
+            "CẢNH BÁO: thiếu "
+            + ", ".join(missing_tools)
+            + " trong PATH — chức năng nhận dạng (STT) sẽ không chạy được cho tới khi cài đủ ffmpeg/ffprobe."
+        )
     return 0
 
 

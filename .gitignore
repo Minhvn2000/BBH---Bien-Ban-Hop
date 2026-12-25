@@ -36,6 +36,7 @@ transcripts_sample/
 *.mp4
 *.raw.json
 *.raw.txt
+*.reviewed.json
 *.edited.txt
 *.transcript.json
 *.transcript.txt
@@ -46,6 +47,7 @@ docs/internal/
 # Sản phẩm bán giao
 *.docx
 *.doc
+*.zip
 
 # PyInstaller (không commit bản build)
 build/
