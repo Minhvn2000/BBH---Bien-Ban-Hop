@@ -1,0 +1,66 @@
+name: Build Windows app (BBH.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "bienban/**"
+      - "scripts/**"
+      - "packaging/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "requirements-dev.txt"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Build BBH.exe (one-folder)
+        run: python -m PyInstaller --noconfirm --clean packaging/BBH.spec
+
+      - name: Smoke test packaged app
+        shell: pwsh
+        run: |
+          .\dist\BBH\BBH.exe --selftest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\BBH -DestinationPath dist\BBH-windows.zip -Force
+          Get-Item dist\BBH-windows.zip | Select-Object Name, Length
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BBH-windows
+          path: dist/BBH-windows.zip
+          if-no-files-found: error
+          retention-days: 14
